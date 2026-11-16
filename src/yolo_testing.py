@@ -47,7 +47,6 @@ results = model.track(
     tracker="botsort.yaml",                              # use the Botsort 
     persist=True,                                        # persist tracks across frames
     conf=BALL_CONFIDENCE_THRESHOLD,                      # default = lowest confidence threshold 
-    iou=0.5,                                             # NMS IoU threshold (was True = 1.0, i.e. no duplicate suppression)
     imgsz=1280,                                          # increase image size for better small object detection
     save=True,                                           # saves output video 
 )
@@ -55,8 +54,6 @@ results = model.track(
 print(results[0].boxes)
 for box in results[0].boxes:
     print(box) 
-
-sanitize(results)
 
 def sanitize(results):
     cap = cv2.VideoCapture(VIDEO_PATH)
@@ -102,3 +99,5 @@ def sanitize(results):
         writer.write(frame)
 
     writer.release()
+
+sanitize(results)
