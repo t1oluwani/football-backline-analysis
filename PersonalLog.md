@@ -62,3 +62,5 @@
 ### Raw Notes (Thoughts)
 - some of the angles might be impossible, especially the cameras behind the nets, the goals at the other end in very compressed, im curios to see how the model will behave or interpret stuff like that
 - going to increase rec video clip from 15s to 20s or maybe 25s some of these goals require larger contexted for proper analysis, this is just a thought atm
+- rather than refining model to differentiate between player, keep and ref, ill sort that during homography, based on color, position and etc to make this computationally cheaper and also to not waste resources and time on things not central to my project (liekly oging to be protytyping this way alot)
+- decided on 11m, couldnt see much of a differnece, likely because clips short and minimal quality

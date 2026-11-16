@@ -55,3 +55,6 @@ Thumbs.db
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+
+# Personal Notes
+PersonalNotes.md
