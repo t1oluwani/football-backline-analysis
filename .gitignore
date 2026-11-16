@@ -57,11 +57,9 @@ Thumbs.db
 *.fdb_latexmk
 *.synctex.gz
 
-# Personal Notes
-PersonalNotes.md
-
 # Models
 models/
 
 # Misc
 to_be_deleted/
+PersonalNotes.md
