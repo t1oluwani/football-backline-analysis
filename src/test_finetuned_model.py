@@ -2,38 +2,14 @@
 
 import os
 import cv2
+import sys
 from ultralytics import YOLO
 
-# SAMPLE VIDEOS (Clipped from YouTube Tactical Cam videos)
-# -------------------------------------------------------------------------------------------------------------------------------
-# VIDEO_NAME = "2026 World Cup_ Argentina 3-0 Algeria - Full Match Tactical Cam_1026_1033.mp4" # SHORTEST
-# VIDEO_NAME = "24-25 Real Madrid vs FC Barcelona Tactical Cam_6175_6187.mp4"
-VIDEO_NAME = "England v Iran _ FIFA World Cup 2022 _ Tactical Camera_1985_1994.mp4"
-# VIDEO_NAME = "FULL MATCH _ Brazil v Mexico _ World Cup 2018 _ Exclusive Tactical Camera HD 1080p __3249_3262.mp4"
-# VIDEO_NAME = "FULL MATCH _ Croatia 1-1 Czechia _ VIP Tactical Camera _ EURO 2020 __3131_3141.mp4"
-# VIDEO_NAME = "FULL MATCH _ Croatia 3-5 Spain _ VIP Tactical Camera _ EURO 2020 __3513_3526.mp4"
-# VIDEO_NAME = "FULL MATCH _ Czechia 0-1 England _ VIP Tactical Camera _ EURO 2020 __690_708.mp4" # LONGEST
-# VIDEO_NAME = "France vs United States - Tactical Cam 6-28-19 (Women'\''s World Cup 2019)_5055_5070.mp4"
-# VIDEO_NAME = "Liverpool 3-2 PSG _ VIP Tactical Camera _ 2018 __2235_2245.mp4"
-# VIDEO_NAME = "WC-2018. FRANCE - CROATIA (Tactical camera) __ ЧМ-2018. Франция - Хорватия (тактическая камера)_4610_4627.mp4"
-VIDEO_PATH = f"../data/input/{VIDEO_NAME}"
-# OUTPUT_PATH = f"../data/output/sanitized_tracking_{VIDEO_NAME}"
-OUTPUT_PATH = f"../data/output/sanitized_tracking_custom.mp4"
-# -------------------------------------------------------------------------------------------------------------------------------
-
-# CONFIGS
-# -------------------------------------------------------------------------------------------------------------------------------
-CLASS_LABELS = {
-    "ball": "BID",
-    "goalkeeper": "GKID",
-    "goalpost": "GPID",
-    "player": "PID",
-    "referee": "RID"
-}
-# -------------------------------------------------------------------------------------------------------------------------------
+sys.path.append(os.path.abspath(".."))   
+from configs.videos import VIDEO_PATH, OUTPUT_PATH
+from configs.classes import CLASS_LABELS
 
 model = YOLO('models/best_model.pt')
-
 print(model.names)
 CLASS_IDS = {i: CLASS_LABELS[n.lower()] for i, n in model.names.items() if n.lower() in CLASS_LABELS}
 assert CLASS_IDS, f"class names not found in model.names: {model.names}"
