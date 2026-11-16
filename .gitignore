@@ -1,7 +1,13 @@
 # Data and video (large, and may have redistribution limits)
-data/*
-!data/.gitkeep
-training_data
+data/input/*
+!data/input/.gitkeep
+
+data/output/*
+!data/output/.gitkeep
+
+data/finetune_data/*
+!data/finetune_data/.gitkeep
+
 *.mp4
 *.avi
 *.mov
