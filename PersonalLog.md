@@ -66,3 +66,4 @@
 - decided on 11m, couldnt see much of a differnece, likely because clips short and minimal quality
 - current issue, the ball isnt being detected (playing around with confidence level and image size, to see which best detects the ball without much noise, increasing size seems to work best but is roughly exponetial)
 - deciding between bytetrack, ocsort and botsort > going with botsort because of its reinforcement learning based ReID (reidentification) which claims to help reidentity detected objects being blocked by others which would be crucial in soccer giving the angles
+-changing from yolo11 to yolo26, i hear it works better as a modifiable pre trained model than yolo11
