@@ -7,17 +7,29 @@ Usage:
 
 import os
 import sys
-
 import cv2
 from ultralytics import YOLO
 
 sys.path.append(os.path.abspath(".."))
-from configs.videos import INPUT_VIDEO_PATH, OUTPUT_VIDEO_PATH, RUNS_DIR
+from configs.videos import INPUT_VIDEO_PATH, OUTPUT_DIR, RUNS_DIR
 from configs.classes import CLASS_LABELS, LABEL_COLORS, FALLBACK_COLOR
 
-MODE = sys.argv[1] if len(sys.argv) > 1 else "p"   # "p for pretrained" | "f for finetuned"
-model_dict = { "p": "pretrained", "f": "finetuned", "pretrained": "pretrained", "finetuned": "finetuned" }
-MODE = model_dict.get(MODE.lower(), MODE)
+MODE_ALIASES = {
+    "p": "pretrained", 
+    "pre": "pretrained",
+    "pretrained": "pretrained",
+    "y": "pretrained",
+    "yolo": "pretrained",
+    "f": "finetuned",
+    "fine": "finetuned", 
+    "finetuned": "finetuned",
+    "c": "finetuned",
+    "custom": "finetuned"
+}
+
+arg = sys.argv[1].lower() if len(sys.argv) > 1 else "pretrained"
+if arg not in MODE_ALIASES: raise SystemExit(f"Unknown mode '{arg}'. Use p/pretrained or f/finetuned.")
+MODE = MODE_ALIASES[arg]
 
 # Pretrained-mode toggles
 SHOW_PEOPLE = True
@@ -44,8 +56,9 @@ elif MODE == "finetuned":
 else:
     raise SystemExit(f"Unknown mode '{MODE}'. Use 'pretrained' or 'finetuned'.")
 
+RUNS_DIR = os.path.abspath(RUNS_DIR)
 os.makedirs(RUNS_DIR, exist_ok=True)
-print("saving runs to:", RUNS_DIR)
+print("Saving runs to:", RUNS_DIR) # kept saving it to where I do labs whenever I SSH in CSIL GPU's to train
 
 results = model.track(
     project=RUNS_DIR,             # save results to project/name
@@ -59,10 +72,9 @@ results = model.track(
     **track_kwargs,               # conf=0.05 for pretrained, conf=0.25 for finetuned
     )
 
-print(results[0].boxes)
+print("Results:", results[0].boxes)
 for box in results[0].boxes:
     print(box)
-
 
 def create_unique_path(path):
     if not os.path.exists(path):
@@ -80,9 +92,9 @@ def sanitize(results):
     cap.release()
 
     h, w = results[0].orig_shape
-    os.makedirs(os.path.dirname(OUTPUT_VIDEO_PATH), exist_ok=True)
-    out_path = create_unique_path(OUTPUT_VIDEO_PATH)
-    print("writing sanitized video to:", os.path.abspath(out_path))
+    os.makedirs(os.path.dirname(OUTPUT_DIR), exist_ok=True)
+    out_path = create_unique_path(os.path.join(OUTPUT_DIR, f"sanitized_tracking_{MODE}.mp4"))
+    print("Writing sanitized video to:", os.path.abspath(out_path))
     writer = cv2.VideoWriter(
         out_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h)
     )
