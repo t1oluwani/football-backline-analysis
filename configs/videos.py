@@ -15,3 +15,5 @@ INPUT_VIDEO_PATH = f"{INPUT_PATH}/{VIDEO_NAME}"
 OUTPUT_PATH = f"../data/output"
 # OUTPUT_PATH = f"{OUTPUT_PATH}/sanitized_tracking_{VIDEO_NAME}"
 OUTPUT_VIDEO_PATH = f"{OUTPUT_PATH}/sanitized_tracking_finetuned.mp4"
+
+OUTPUT_RUNS_PATH = f"../data/runs"

@@ -6,7 +6,7 @@ import sys
 from ultralytics import YOLO
 
 sys.path.append(os.path.abspath(".."))   
-from configs.videos import INPUT_VIDEO_PATH, OUTPUT_VIDEO_PATH
+from configs.videos import INPUT_VIDEO_PATH, OUTPUT_VIDEO_PATH, OUTPUT_RUNS_PATH
 from configs.classes import CLASS_LABELS
 
 model = YOLO('models/best_model.pt')
@@ -17,7 +17,8 @@ print("class ids:", CLASS_IDS)
 
 results = model.track(
     source=INPUT_VIDEO_PATH,
-    classes=list(CLASS_IDS),                                     # person + ball (prevents detection of false positives)
+    project=OUTPUT_RUNS_PATH,                            # save results to project/name
+    classes=list(CLASS_IDS),                             # person + ball (prevents detection of false positives)
     tracker="botsort.yaml",                              # use the Botsort 
     persist=True,                                        # persist tracks across frames
     conf=0.25,                                           # low confidence threshold to detect small objects
