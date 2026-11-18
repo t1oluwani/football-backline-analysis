@@ -15,7 +15,7 @@ These labels describe measured geometry only. They are not claims about the true
 
 - Python
 - PyTorch
-- YOLO11 (player and ball detection)
+- YOLO26 (player and ball detection)
 - BoT-SORT (multi-object tracking)
 - OpenCV (homography, overlays)
 - NumPy (geometric metrics)

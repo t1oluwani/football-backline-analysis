@@ -1,4 +1,4 @@
-"""Test YOLO11 detection and other functionalities pre-integration."""
+"""Test YOLO26 detection and other functionalities pre-integration."""
 
 import os
 import cv2
