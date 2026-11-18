@@ -6,7 +6,7 @@ import sys
 from ultralytics import YOLO
 
 sys.path.append(os.path.abspath(".."))   
-from configs.videos import VIDEO_PATH, OUTPUT_PATH
+from configs.videos import INPUT_VIDEO_PATH, OUTPUT_VIDEO_PATH
 from configs.classes import CLASS_LABELS
 
 model = YOLO('models/best_model.pt')
@@ -16,7 +16,7 @@ assert CLASS_IDS, f"class names not found in model.names: {model.names}"
 print("class ids:", CLASS_IDS)
 
 results = model.track(
-    source=VIDEO_PATH,
+    source=INPUT_VIDEO_PATH,
     classes=list(CLASS_IDS),                                     # person + ball (prevents detection of false positives)
     tracker="botsort.yaml",                              # use the Botsort 
     persist=True,                                        # persist tracks across frames
@@ -30,13 +30,13 @@ for box in results[0].boxes:
     print(box) 
 
 def sanitize(results):
-    cap = cv2.VideoCapture(VIDEO_PATH)
+    cap = cv2.VideoCapture(INPUT_VIDEO_PATH)
     fps = cap.get(cv2.CAP_PROP_FPS) or 30
     cap.release()
 
     h, w = results[0].orig_shape
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    writer = cv2.VideoWriter(OUTPUT_PATH, cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
+    os.makedirs(os.path.dirname(OUTPUT_VIDEO_PATH), exist_ok=True)
+    writer = cv2.VideoWriter(OUTPUT_VIDEO_PATH, cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
 
     for r in results:
         frame = r.orig_img.copy()
