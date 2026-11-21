@@ -24,19 +24,19 @@ PRETRAINED_WEIGHTS = "models/yolo26m.pt"
 FINETUNED_WEIGHTS = "models/best_model.pt"
 
 if MODE == "pretrained":
-    model = YOLO(PRETRAINED_WEIGHTS)
     
+    model = YOLO(PRETRAINED_WEIGHTS)
     CLASS_IDS = {
         # 0: "PID",
         32: "BID"
     }
-    track_kwargs = dict(conf=0.05)
-elif MODE == "finetuned":
-    model = YOLO(FINETUNED_WEIGHTS)
     
+elif MODE == "finetuned":
+    
+    model = YOLO(FINETUNED_WEIGHTS)
     CLASS_IDS = {i: CLASS_LABELS[n.lower()] for i, n in model.names.items() if n.lower() in CLASS_LABELS}
     assert CLASS_IDS, f"class names not found in model.names: {model.names}"
-    track_kwargs = dict(conf=0.25)
+    
 else:
     raise SystemExit(f"Unknown mode '{MODE}'. Use 'pretrained' or 'finetuned'.")
 
@@ -44,16 +44,16 @@ RUNS_DIR = os.path.abspath(RUNS_DIR)
 os.makedirs(RUNS_DIR, exist_ok=True)
 print("Saving runs to:", RUNS_DIR) # kept saving it to where I do labs whenever I SSH in CSIL GPU's to train
 
-results = model.track(
+results = model.track( #current best perfomance ()
     project=RUNS_DIR,             # save results to data/runs
     name=MODE,                    # <RUNS_DIR>/pretrained or <RUNS_DIR>/finetuned
     source=INPUT_VIDEO_PATH,      # get video from input path
     classes=list(CLASS_IDS),      # restrict classes (prevents false positives)
     tracker=MY_BOTSORT_PATH,      # use BoT-SORT (slightly modified)
     persist=True,                 # persist tracks across frames
-    imgsz=1280,                   # made image size larger for small object detection
+    imgsz=1920,                   # made image size larger for small object detection
     save=True,                    # saves output video
-    **track_kwargs,               # conf=0.05 for pretrained, conf=0.25 for finetuned
+    conf=0.20,                    # confidence threshold for detection (slightly lowered for small objects)
     )
 
 print("Results:", results[0].boxes)
