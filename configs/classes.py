@@ -7,11 +7,10 @@ CLASS_LABELS = {
 }
 
 LABEL_COLORS = {
-    "PID":  (0, 255, 0),      # green
-    "BID":  (0, 0, 255),      # red
-    "GKID": (255, 0, 0),      # blue
-    "GPID": (0, 255, 255),    # yellow
-    "RID":  (255, 0, 255),    # magenta
+    "PID":  (0, 255, 255),    # player      - aqua
+    "GKID": (200, 0, 255),    # goalkeeper  - magenta
+    "RID":  (0, 0, 0),        # referee     - black
+    "BID":  (0, 120, 255),    # ball        - green
 }
 
-FALLBACK_COLOR = (255, 255, 255)
+FALLBACK_COLOR = (200, 200, 200)
