@@ -8,6 +8,12 @@ data/output/*
 data/finetune_data/*
 !data/finetune_data/.gitkeep
 
+src/self_annotate/raw_videos/*
+!src/self_annotate/raw_videos/.gitkeep
+
+src/self_annotate/unannotated_frames/*
+!src/self_annotate/unannotated_frames/.gitkeep
+
 *.mp4
 *.avi
 *.mov
@@ -22,10 +28,6 @@ data/finetune_data/*
 *.ckpt
 runs/
 weights/
-
-# Generated outputs (keep a few README demos in assets/ instead)
-outputs/*
-!outputs/.gitkeep
 
 # Python
 __pycache__/
