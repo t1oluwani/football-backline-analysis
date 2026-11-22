@@ -11,6 +11,9 @@ data/finetune_data/*
 src/self_annotate/raw_videos/*
 !src/self_annotate/raw_videos/.gitkeep
 
+src/self_annotate/hand_annotated/*
+!src/self_annotate/hand_annotated/.gitkeep
+
 src/self_annotate/unannotated_frames/*
 !src/self_annotate/unannotated_frames/.gitkeep
 
