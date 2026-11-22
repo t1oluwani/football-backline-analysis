@@ -17,10 +17,9 @@ from configs.classes import LABEL_COLORS, FALLBACK_COLOR
 
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 AA = cv2.LINE_AA
-
+KP_CONF = 0.5
 
 _warned = set()
-
 
 def _norm(label):
     return str(label).lower().replace("_", "").replace(" ", "").replace("-", "")
@@ -89,9 +88,23 @@ def tag_text(label, track_id):
         return label
     return f"{label} {track_id}"
 
-
 _skipped = set()
 
+def annotate_landmarks(r, kp_conf=KP_CONF):
+    frame = r.orig_img.copy()
+    if r.keypoints is None or len(r.keypoints) == 0:
+        return frame
+
+    xy = r.keypoints.xy[0].cpu().numpy()
+    conf = r.keypoints.conf[0].cpu().numpy() if r.keypoints.conf is not None else None
+
+    for i, (x, y) in enumerate(xy):
+        if (x == 0 and y == 0) or (conf is not None and conf[i] < kp_conf):
+            continue  # undetected / low confidence
+        cv2.circle(frame, (int(x), int(y)), 6, (0, 255, 255), -1)
+        cv2.putText(frame, str(i), (int(x) + 8, int(y) - 8),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+    return frame
 
 def annotate_result(result, class_ids=None):
     """Return a copy of result.orig_img with the tracking overlay drawn.

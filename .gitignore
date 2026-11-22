@@ -5,8 +5,11 @@ data/input/*
 data/output/*
 !data/output/.gitkeep
 
-data/finetune_data/*
-!data/finetune_data/.gitkeep
+data/dataset_features/*
+!data/dataset_features/.gitkeep
+
+data/dataset_landmarks/*
+!data/dataset_landmarks/.gitkeep
 
 src/self_annotate/raw_videos/*
 !src/self_annotate/raw_videos/.gitkeep
