@@ -106,7 +106,7 @@ def annotate_landmarks(r, kp_conf=KP_CONF):
                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
     return frame
 
-def annotate_result(result, class_ids=None):
+def annotate_result(result, class_ids):
     """Return a copy of result.orig_img with the tracking overlay drawn.
 
     result:    one ultralytics Results object (with .boxes, optionally tracked ids)
@@ -130,14 +130,16 @@ def annotate_result(result, class_ids=None):
                 _skipped.add(int(k))
                 print(f"[overlay] class index {int(k)} has no label (class_ids / result.names); not drawn")
             continue
+        # print(f"[overlay] drawing {label} (id {i}) at {b}")
         kind = _norm(label)
+        # print(f"[overlay] kind: {kind}")
         x1, y1, x2, y2 = b.astype(int)
         color = _color(label)
 
-        if kind == "ball":
+        if kind == "bid":
             draw_ball(frame, x1, y1, x2, y2, color)       # marker only, no text clutter
             continue
-        if kind == "goalpost":
+        if kind == "gpid":
             cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2, AA)   # posts have no feet: outline instead of a ring
         else:
             draw_ground_ellipse(frame, x1, y1, x2, y2, color)
