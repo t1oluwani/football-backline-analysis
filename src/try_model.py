@@ -3,7 +3,7 @@
 Usage:
     python try_model.py pretrained   (or p | pre | y | yolo)
     python try_model.py finetuned    (or f | fine | c | custom)
-    python try_model.py landmark     (or l | lm | lines)
+    python try_model.py landmark     (or l | lm | landmark | landmarks)
 """
 
 import os
@@ -24,20 +24,21 @@ MODE = MODE_ALIASES[arg]
 
 PRETRAINED_WEIGHTS = "models/yolo26m.pt"
 FINETUNED_WEIGHTS = "models/best_football_model.pt"
-LANDMARK_WEIGHTS = "models/best_landmark_model.pt"
+LANDMARK_WEIGHTS = "models/yolo26m-pose.pt"
+# LANDMARK_WEIGHTS = "models/best_landmark_model.pt"
 
 CLASS_IDS = {}
 
 if MODE == "pretrained":
     model = YOLO(PRETRAINED_WEIGHTS)
     CLASS_IDS = {0: "PID", 32: "BID"}
-    kwargs = {"conf": 0.25, "imgsz": 1920}
+    kwargs = {"conf": 0.25, "imgsz": 1280}
 
 elif MODE == "finetuned":
     model = YOLO(FINETUNED_WEIGHTS)
     CLASS_IDS = {i: CLASS_LABELS[n.lower()] for i, n in model.names.items() if n.lower() in CLASS_LABELS}
     assert CLASS_IDS, f"class names not found in model.names: {model.names}"
-    kwargs = {"conf": 0.25, "imgsz": 1920}
+    kwargs = {"conf": 0.001, "imgsz": 1280}
 
 elif MODE == "landmark":
     model = YOLO(LANDMARK_WEIGHTS)
@@ -59,7 +60,8 @@ if MODE == "landmark":
 else:
     results = model.track(
         classes=list(CLASS_IDS),   # restrict classes (prevents false positives)
-        tracker=MY_BOTSORT_PATH,   # BoT-SORT (slightly modified)
+        # tracker=MY_BOTSORT_PATH,   # BoT-SORT (slightly modified)
+        tracker="botsort.yaml",    # BoT-SORT (unmodified, from ultralytics)
         persist=True,              # persist tracks across frames
         **common,
         **kwargs,

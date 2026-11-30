@@ -10,5 +10,9 @@ MODE_ALIASES = {
     "fine": "finetuned", 
     "finetuned": "finetuned",
     "c": "finetuned",
-    "custom": "finetuned"
+    "custom": "finetuned",
+    "l": "landmark",
+    "lm": "landmark",
+    "landmark": "landmark",
+    "landmarks": "landmark"
 }

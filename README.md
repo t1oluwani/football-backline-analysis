@@ -89,3 +89,5 @@ python src/run.py --clip path/to/clip.mp4
 - [Football Matches Tactical Cam](https://www.youtube.com/playlist?list=PL29faCH1zKViiz6tMwTwvZy43Fgow5RIA) (YouTube playlist) for tactical-camera clips.
 
 - [Football Features Dataset](https://universe.roboflow.com/souryadip-das-mkcz4/ball-and-player-detection-project) Public dataset used to fine-tune model for better ball detection (added benefit of other useful classes like goalpost)
+
+- [Pitch Landmark Detection](https://github.com/mguti97/PnLCalib) https://arxiv.org/html/2404.08401v4
