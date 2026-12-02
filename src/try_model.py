@@ -141,7 +141,7 @@ def sanitize(results):
         if MODE == "landmark":
             writer.write(overlay.annotate_landmarks(r))
         else:
-            writer.write(overlay.annotate_result(r, CLASS_IDS))
+            writer.write(overlay.annotate_features(r, CLASS_IDS))
     writer.release()
     
     if MODE == "landmark":

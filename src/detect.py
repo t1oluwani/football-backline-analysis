@@ -32,7 +32,7 @@ sys.path.append(os.path.abspath(".."))
 from configs.classes import CLASS_LABELS
 from configs.model import WEIGHTS
 from configs.videos import INPUT_VIDEO_PATH, OUTPUT_DIR # For debug only
-from overlay import annotate_landmarks, annotate_result
+from overlay import annotate_landmarks, annotate_features
 from utils import *
 
 
@@ -129,26 +129,27 @@ class Detector:
 
 # DEBUG OUTPUT
 def save_annotated_video(detector, results, in_path, out_dir):
-
-    is_landmarks = (detector.kind == "landmarks")
     orig_w, orig_h, fps = get_video_info(in_path)
-    h, w = results[0].orig_shape
-    
+
     os.makedirs(out_dir, exist_ok=True)
     out_path = create_unique_name(os.path.join(out_dir, f"sanitized_{detector.kind}.mp4"))
-    
     print(f"\n Writing sanitized {detector.kind} video to: {os.path.abspath(out_path)} \n")
 
-    writer = cv2.VideoWriter(out_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
-    for r in results:
-        writer.write(annotate_landmarks(r) if is_landmarks else annotate_result(r, detector.class_ids))
-    writer.release()
+    writer = cv2.VideoWriter(out_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (orig_w, orig_h))
 
-    if is_landmarks:
-        reverted_path = create_unique_name(os.path.join(out_dir, f"reverted_{detector.kind}.mp4"))
-        out_path = resize_video(out_path, reverted_path, (orig_w, orig_h))
-        
-        print(f"Reverted stretched landmark video to original dimensions: {out_path}")
+    if detector.kind == "landmarks":
+        cap = cv2.VideoCapture(in_path)         
+        for r in results:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            writer.write(annotate_landmarks(frame, r))
+        cap.release()
+    else:
+        for r in results:
+            writer.write(annotate_features(r, detector.class_ids))
+
+    writer.release()
     return out_path
 
 # DEBUG MAIN

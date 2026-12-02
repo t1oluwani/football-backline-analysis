@@ -90,12 +90,14 @@ def tag_text(label, track_id):
 
 _skipped = set()
 
-def annotate_landmarks(r, kp_conf=KP_CONF):
-    frame = r.orig_img.copy()
+def annotate_landmarks(frame, r, kp_conf=KP_CONF):
+    """Draw landmarks from result r onto frame (any resolution)."""
+    frame = frame.copy()
     if r.keypoints is None or len(r.keypoints) == 0:
         return frame
 
-    xy = r.keypoints.xy[0].cpu().numpy()
+    h, w = frame.shape[:2]
+    xy = r.keypoints.xyn[0].cpu().numpy() * np.array([w, h])   # normalized -> this frame's pixels
     conf = r.keypoints.conf[0].cpu().numpy() if r.keypoints.conf is not None else None
 
     for i, (x, y) in enumerate(xy):
@@ -106,13 +108,8 @@ def annotate_landmarks(r, kp_conf=KP_CONF):
                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
     return frame
 
-def annotate_result(result, class_ids):
-    """Return a copy of result.orig_img with the tracking overlay drawn.
-
-    result:    one ultralytics Results object (with .boxes, optionally tracked ids)
-    class_ids: optional {class index: label}. Classes missing from it fall back to
-               result.names (the model's own names) instead of being skipped.
-    """
+def annotate_features(result, class_ids):
+    """Draw features (players, ball, goalposts) from result onto frame (any resolution)."""
     frame = result.orig_img.copy()
     boxes = result.boxes
     cls = boxes.cls.int().cpu().numpy()
