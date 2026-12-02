@@ -1,5 +1,11 @@
 MY_BOTSORT_PATH = "../configs/my_botsort.yaml"
 
+WEIGHTS = {
+    "features": "models/best_football_model.pt",
+    "landmarks": "models/best_landmark_model.pt"
+}
+
+# For try_model.py (experimental script)
 MODE_ALIASES = {
     "p": "pretrained", 
     "pre": "pretrained",
@@ -16,3 +22,4 @@ MODE_ALIASES = {
     "landmark": "landmark",
     "landmarks": "landmark"
 }
+
