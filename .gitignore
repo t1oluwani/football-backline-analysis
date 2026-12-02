@@ -1,24 +1,15 @@
 # Data and video (large, and may have redistribution limits)
 data/input/*
-!data/input/.gitkeep
-
 data/output/*
-!data/output/.gitkeep
 
 data/dataset_features/*
 !data/dataset_features/.gitkeep
-
 data/dataset_landmarks/*
 !data/dataset_landmarks/.gitkeep
 
-src/self_annotate/raw_videos/*
-!src/self_annotate/raw_videos/.gitkeep
-
-src/self_annotate/hand_annotated/*
-!src/self_annotate/hand_annotated/.gitkeep
-
-src/self_annotate/unannotated_frames/*
-!src/self_annotate/unannotated_frames/.gitkeep
+self_annotate/raw_videos/*
+self_annotate/hand_annotated/*
+self_annotate/unannotated_frames/*
 
 *.mp4
 *.avi

@@ -1,3 +1,5 @@
+TRACKER = "botsort.yaml"  
+
 MY_BOTSORT_PATH = "../configs/my_botsort.yaml"
 
 WEIGHTS = {

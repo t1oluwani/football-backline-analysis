@@ -4,7 +4,7 @@ OUTPUT_DIR = f"../data/output"
 
 RUNS_DIR = f"../data/runs"
 
-
+DEFAULT_IMGSZ = 1280 
 
 
 

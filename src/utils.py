@@ -22,7 +22,7 @@ def create_unique_name(path):
 
 
 def get_runs_dir():
-    """Absolute runs dir (so runs don't land in whatever dir you call from), created on demand."""
+    """Absolute runs dir (so runs don't land in whatever dir your virtual env is based in) - a weird bug I kept running into."""
     runs_dir = os.path.abspath(RUNS_DIR)
     os.makedirs(runs_dir, exist_ok=True)
     return runs_dir

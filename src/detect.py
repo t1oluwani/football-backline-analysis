@@ -30,15 +30,11 @@ from ultralytics import YOLO
 
 sys.path.append(os.path.abspath(".."))
 from configs.classes import CLASS_LABELS
-from configs.model import WEIGHTS
-from configs.videos import INPUT_VIDEO_PATH, OUTPUT_DIR # For debug only
+from configs.model import WEIGHTS, TRACKER
+from configs.videos import DEFAULT_IMGSZ
 from overlay import annotate_landmarks, annotate_features
 from utils import *
-
-
-DEFAULT_IMGSZ = 1280 
-TRACKER = "botsort.yaml"  
-
+ 
 class Detector:
     def __init__(self, kind, **predict_kwargs):
         self.kind = kind
@@ -126,48 +122,26 @@ class Detector:
                 out.append(r.keypoints.xyn[0].cpu().numpy() * scale)
         return out
 
+    def save_annotated(self, results, in_path, out_dir):
+        orig_w, orig_h, fps = get_video_info(in_path)
 
-# DEBUG OUTPUT
-def save_annotated_video(detector, results, in_path, out_dir):
-    orig_w, orig_h, fps = get_video_info(in_path)
+        os.makedirs(out_dir, exist_ok=True)
+        out_path = create_unique_name(os.path.join(out_dir, f"sanitized_{self.kind}.mp4"))
+        print(f"\n Writing sanitized {self.kind} video to: {os.path.abspath(out_path)} \n")
 
-    os.makedirs(out_dir, exist_ok=True)
-    out_path = create_unique_name(os.path.join(out_dir, f"sanitized_{detector.kind}.mp4"))
-    print(f"\n Writing sanitized {detector.kind} video to: {os.path.abspath(out_path)} \n")
+        writer = cv2.VideoWriter(out_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (orig_w, orig_h))
 
-    writer = cv2.VideoWriter(out_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (orig_w, orig_h))
+        if self.kind == "landmarks":
+            cap = cv2.VideoCapture(in_path)         
+            for r in results:
+                ok, frame = cap.read()
+                if not ok:
+                    break
+                writer.write(annotate_landmarks(frame, r))
+            cap.release()
+        else:
+            for r in results:
+                writer.write(annotate_features(r, self.class_ids))
 
-    if detector.kind == "landmarks":
-        cap = cv2.VideoCapture(in_path)         
-        for r in results:
-            ok, frame = cap.read()
-            if not ok:
-                break
-            writer.write(annotate_landmarks(frame, r))
-        cap.release()
-    else:
-        for r in results:
-            writer.write(annotate_features(r, detector.class_ids))
-
-    writer.release()
-    return out_path
-
-# DEBUG MAIN
-if __name__ == "__main__":
-    in_path = INPUT_VIDEO_PATH
-    out_dir = OUTPUT_DIR
-    
-    # Feature detection and tracking
-    detect_ft = Detector.features()
-    ft_results = detect_ft.track(in_path)
-    records = detect_ft.to_records(ft_results)
-    save_annotated_video(detect_ft, ft_results, in_path, out_dir)
-    # print(records)
-    
-    # Landmark detection
-    detect_lm = Detector.landmarks()
-    lm_results = detect_lm.predict(in_path)
-    pitch_points = detect_lm.to_keypoints(lm_results, in_path)
-    save_annotated_video(detect_lm, lm_results, in_path, out_dir)
-    # print(pitch_points)
-    
+        writer.release()
+        return out_path
