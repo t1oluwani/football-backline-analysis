@@ -15,7 +15,7 @@ These labels describe measured geometry only. They are not claims about the true
 
 - Python
 - PyTorch
-- YOLO11 (player and ball detection)
+- YOLO26 (player and ball detection)
 - BoT-SORT (multi-object tracking)
 - OpenCV (homography, overlays)
 - NumPy (geometric metrics)
@@ -87,3 +87,7 @@ python src/run.py --clip path/to/clip.mp4
 ## References
 
 - [Football Matches Tactical Cam](https://www.youtube.com/playlist?list=PL29faCH1zKViiz6tMwTwvZy43Fgow5RIA) (YouTube playlist) for tactical-camera clips.
+
+- [Football Features Dataset](https://universe.roboflow.com/souryadip-das-mkcz4/ball-and-player-detection-project) Public dataset used to fine-tune model for better ball detection (added benefit of other useful classes like goalpost)
+
+- [Pitch Landmark Detection](https://github.com/mguti97/PnLCalib) https://arxiv.org/html/2404.08401v4
