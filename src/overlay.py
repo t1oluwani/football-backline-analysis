@@ -13,7 +13,8 @@ ID pills, ball marker) via `annotate_result`.
 import cv2
 import numpy as np
 
-from configs.classes import LABEL_COLORS, FALLBACK_COLOR
+from configs.classes import LABEL_COLORS, FALLBACK_COLOR, TEAM_COLORS
+from utils import get_video_info
 
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 AA = cv2.LINE_AA
@@ -23,7 +24,6 @@ _warned = set()
 
 def _norm(label):
     return str(label).lower().replace("_", "").replace(" ", "").replace("-", "")
-
 
 def _color(label):
     """LABEL_COLORS lookup that ignores case/underscores and says so when it has to fall back."""
@@ -108,43 +108,68 @@ def annotate_landmarks(frame, r, kp_conf=KP_CONF):
                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
     return frame
 
-def annotate_features(result, class_ids):
-    """Draw features (players, ball, goalposts) from result onto frame (any resolution)."""
-    frame = result.orig_img.copy()
-    boxes = result.boxes
-    cls = boxes.cls.int().cpu().numpy()
-    xyxy = boxes.xyxy.cpu().numpy()
-    ids = boxes.id.int().cpu().numpy() if boxes.id is not None else [None] * len(cls)
-    names = getattr(result, "names", None) or {}
+def annotate_features(frame, recs, ctx=None):
+    """Draw players, ball and goalposts from one frame's records.
 
+    Players are colored by rec["team"] when assign_teams has run (otherwise the normal
+    player color). Interpolated rows (rec["interpolated"]) are drawn dimmed so you can
+    tell filled-in guesses from real detections.
+    """
+    HIDDEN = {"rid", "gpid"}                     # referee, goalpost
+    
+    frame = frame.copy()
     tags = []
-    for b, k, i in zip(xyxy, cls, ids):
-        label = (class_ids or {}).get(int(k))
-        if label is None:
-            label = names.get(int(k))
-        if label is None:
-            if int(k) not in _skipped:
-                _skipped.add(int(k))
-                print(f"[overlay] class index {int(k)} has no label (class_ids / result.names); not drawn")
-            continue
-        # print(f"[overlay] drawing {label} (id {i}) at {b}")
+    for rec in recs:
+        label = rec["label"]
         kind = _norm(label)
-        # print(f"[overlay] kind: {kind}")
-        x1, y1, x2, y2 = b.astype(int)
+        if kind in HIDDEN:
+            continue
+        x1, y1, x2, y2 = (int(v) for v in rec["xyxy"])
+
         color = _color(label)
+        if kind == "pid" and rec.get("team") is not None:
+            color = TEAM_COLORS.get(rec["team"], color)
+        if rec.get("interpolated"):
+            color = tuple(int(c * 0.55) for c in color)       # dimmer = not a real detection
 
         if kind == "bid":
-            draw_ball(frame, x1, y1, x2, y2, color)       # marker only, no text clutter
+            draw_ball(frame, x1, y1, x2, y2, color)           # marker only, no text clutter
             continue
         if kind == "gpid":
-            cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2, AA)   # posts have no feet: outline instead of a ring
+            cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2, AA)
         else:
             draw_ground_ellipse(frame, x1, y1, x2, y2, color)
 
-        text = tag_text(label, i)
+        text = tag_text(label, rec["track_id"])
         if text:
             tags.append((text, (x1 + x2) // 2, y1 - 4, color))
 
-    for text, x, y, color in tags:                        # pills last, on top of all shapes
+    for text, x, y, color in tags:                            # pills last, on top of all shapes
         draw_tag(frame, text, x, y, color)
     return frame
+
+def render_video(in_path, out_path, records, layers, ctx=None):
+    """Read the video, run every layer on each frame, write the result.
+
+    layers: list of functions draw(frame, frame_records, ctx) -> frame
+    ctx: anything shared by layers (team_of, homographies, ...)
+    """    
+    w, h, fps = get_video_info(in_path)
+    by_frame = {}
+    for rec in records:
+        by_frame.setdefault(rec["frame"], []).append(rec)
+
+    cap = cv2.VideoCapture(in_path)
+    writer = cv2.VideoWriter(out_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
+    idx = 0
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            break
+        recs = by_frame.get(idx, [])
+        for layer in layers:
+            frame = layer(frame, recs, ctx)
+        writer.write(frame)
+        idx += 1
+    cap.release()
+    writer.release()

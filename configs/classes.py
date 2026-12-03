@@ -13,4 +13,9 @@ LABEL_COLORS = {
     "BID":  (0, 120, 255),    # ball        - green
 }
 
+TEAM_COLORS = {
+    0: (60, 60, 255),     # team 0 - red
+    1: (255, 140, 30),    # team 1 - blue
+}
+
 FALLBACK_COLOR = (200, 200, 200)

@@ -39,9 +39,9 @@ One PR per milestone, merged to `main` when the milestone's output exists.
 **Video to positions** [Current]
 - [x] Object detection 
   - [x] Player and Ball
-  - [ ] Pitch Landmarks
-- [ ] Model fine-tuning (IP - working, just badly)
-- [ ] Tracking (IP)
+  - [x] Pitch Landmarks
+- [x] Model fine-tuning (Could be improved)
+- [x] Tracking
 - [ ] Team assignment
 - [ ] Field calibration
 - [ ] Homography

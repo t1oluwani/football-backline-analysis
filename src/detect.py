@@ -34,6 +34,8 @@ from configs.model import WEIGHTS, TRACKER
 from configs.videos import DEFAULT_IMGSZ
 from overlay import annotate_landmarks, annotate_features
 from utils import *
+
+KPT_CONF = 0.5
  
 class Detector:
     def __init__(self, kind, **predict_kwargs):
@@ -118,8 +120,11 @@ class Detector:
         for r in results:
             if r.keypoints is None or len(r.keypoints) == 0:
                 out.append(None)
-            else:
-                out.append(r.keypoints.xyn[0].cpu().numpy() * scale)
+                continue
+            xy = r.keypoints.xyn[0].cpu().numpy() * scale
+            if r.keypoints.conf is not None:
+                xy[r.keypoints.conf[0].cpu().numpy() < KPT_CONF] = 0   # (0, 0) = undetected, which the homography skips
+            out.append(xy)
         return out
 
     def save_annotated(self, results, in_path, out_dir):
@@ -141,7 +146,7 @@ class Detector:
             cap.release()
         else:
             for r in results:
-                writer.write(annotate_features(r, self.class_ids))
+                writer.write(annotate_features(r.orig_img, r, self.class_ids))
 
         writer.release()
         return out_path
