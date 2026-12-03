@@ -72,3 +72,6 @@
 - hand annotated 250 frames from similar angles (not from the same set i use to test) and added to data set pre training, before augementation to make ball detection better
 - abandoning traingin yolopose to landmark est, every instance of the model is performing terribly, claudes diagnosis is: "The main problem is that Ultralytics threw away about two-thirds of your training data as "corrupt", and the notebook never shows you this."
 - honestly behind scedule and since post detection is only a prerequisite to some of the more specified, therefore using PnLCalib
+- or so i thought, ended up figuring out landmark model, pretty solid
+- everything feels super fragmented so im going to draw a proposed pipeline and try and implement in that direction (use ai to generate diagram image)
+- Todo, clean up code, didnt want to delete prev implementention, so everything bunched up rn and so many changes have been made,  doing ui can go last. Steps: clean code -> fixes some errors and bugs -> optimize, specifically fix jitteryness of homography is possible -> push pr + new pr -> start presentation prep and start saving images and frames -> start listing limitations -> start fault work on homography -> implement ui
