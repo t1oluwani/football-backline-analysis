@@ -1,10 +1,148 @@
 """Conversion from image coordinates to pitch coordinates.
 
-Detects pitch-line keypoints in each frame, estimates a homography to a
-top-down pitch model, and smooths or interpolates frames where estimation
+Takes the pitch-line keypoints detected in each frame, estimates a homography
+to a top-down pitch model, and smooths or interpolates frames where estimation
 fails (camera pan, zoom, occlusion). Projects each player's foot point into
 pitch coordinates in meters.
 
-Input:  frames and per-frame boxes from detect_track.py
+Input:  per-frame keypoints from detect.py (Detector.landmarks().to_keypoints)
+        and per-frame boxes from detect.py (Detector.features().to_records),
+        both in the ORIGINAL video's pixel coordinates
 Output: per-frame (x, y) pitch positions for players and the ball
+
+This module is pure geometry (numpy + OpenCV); it never runs a model itself.
+
+Pipeline usage:
+    records = detector.to_records(ft_results)
+    pitch_points = landmarks.to_keypoints(lm_results, video_path)
+
+    positions, homographies = to_pitch_coordinates(records, pitch_points)
 """
+import bisect
+
+import cv2
+import numpy as np
+
+# CONFIG
+# Collected from motiontics-pitch-keypoints-v3 dataset (Roboflow Universe, arkaitzfutbol) (same dataset used to train model)
+# x: left -> right goal line (0-105), y: far -> near touchline (0-68), main-side camera.
+# Standard sizes: penalty box 16.5 x 40.32, goal box 5.5 x 18.32, centre circle radius 9.15, penalty spot 11.
+PITCH_POINTS = {
+    0: (0.00, 0.00),    1: (0.00, 13.84),   2: (0.00, 24.84),   3: (0.00, 43.16),
+    4: (0.00, 54.16),   5: (0.00, 68.00),   6: (5.50, 24.84),   7: (5.50, 43.16),
+    8: (11.00, 34.00),  9: (16.50, 13.84), 10: (16.50, 26.69), 11: (16.50, 41.31),
+   12: (16.50, 54.16), 13: (52.50, 0.00),  14: (52.50, 24.85), 15: (52.50, 43.15),
+   16: (52.50, 68.00), 17: (88.50, 13.84), 18: (88.50, 26.69), 19: (88.50, 41.31),
+   20: (88.50, 54.16), 21: (94.00, 34.00), 22: (99.50, 24.84), 23: (99.50, 43.16),
+   24: (105.00, 0.00), 25: (105.00, 13.84), 26: (105.00, 24.84), 27: (105.00, 43.16),
+   28: (105.00, 54.16), 29: (105.00, 68.00), 30: (43.35, 34.00), 31: (61.65, 34.00),
+}
+
+BALL_LABEL = "BID"      # must match the ball label from configs.classes.CLASS_LABELS
+MIN_POINTS = 4          # a homography needs at least 4 point pairs
+RANSAC_THRESH_M = 1.0   # reprojection error (meters, since the target is the pitch) to count as an inlier
+MAX_GAP = 15            # frames: longest run of failed frames we will interpolate over
+SMOOTH_WINDOW = 5       # frames: moving-average window (odd); 1 = no smoothing
+
+
+# HOMOGRAPHY
+def estimate_homography(keypoints):
+    """Homography (image px -> pitch m) from one frame's keypoints, or None if it can't be estimated."""
+    if keypoints is None:
+        return None
+    if not PITCH_POINTS:
+        raise ValueError("PITCH_POINTS is empty: map landmark indices to pitch coordinates first.")
+
+    src, dst = [], []
+    for i, (x, y) in enumerate(keypoints):
+        if i in PITCH_POINTS and not (x == 0 and y == 0):  # (0, 0) = undetected keypoint
+            src.append((x, y))
+            dst.append(PITCH_POINTS[i])
+    if len(src) < MIN_POINTS:
+        return None
+
+    H, _ = cv2.findHomography(np.float32(src), np.float32(dst), cv2.RANSAC, RANSAC_THRESH_M)
+    if H is None or not np.isfinite(H).all() or abs(H[2, 2]) < 1e-9:
+        return None
+    return H / H[2, 2]  # normalized so matrices can be blended element-wise
+
+
+def interpolate_homographies(Hs, max_gap=MAX_GAP):
+    """Fill frames where estimation failed by blending the nearest good frames.
+
+    Gaps longer than max_gap stay None (a long gap means the camera moved too much to guess).
+    """
+    valid = [i for i, H in enumerate(Hs) if H is not None]
+    out = list(Hs)
+    if not valid:
+        return out
+
+    for i, H in enumerate(Hs):
+        if H is not None:
+            continue
+        j = bisect.bisect(valid, i)  # valid[j] is the first good frame after i
+        prev = valid[j - 1] if j > 0 else None
+        nxt = valid[j] if j < len(valid) else None
+
+        if prev is not None and nxt is not None:
+            if nxt - prev - 1 <= max_gap:
+                t = (i - prev) / (nxt - prev)
+                out[i] = (1 - t) * Hs[prev] + t * Hs[nxt]
+        elif prev is not None and i - prev <= max_gap:
+            out[i] = Hs[prev]  # failure at the end of the clip: hold the last good one
+        elif nxt is not None and nxt - i <= max_gap:
+            out[i] = Hs[nxt]   # failure at the start of the clip: use the first good one
+    return out
+
+
+def smooth_homographies(Hs, window=SMOOTH_WINDOW):
+    """Moving average over neighboring frames to reduce keypoint jitter."""
+    if window <= 1:
+        return list(Hs)
+    k = window // 2
+    out = []
+    for i, H in enumerate(Hs):
+        if H is None:
+            out.append(None)
+            continue
+        neighbors = [Hs[j] for j in range(max(0, i - k), min(len(Hs), i + k + 1)) if Hs[j] is not None]
+        avg = np.mean(neighbors, axis=0)
+        out.append(avg / avg[2, 2])
+    return out
+
+
+# PROJECTION
+def project_points(H, pts):
+    """Apply a homography to an (N, 2) array of points."""
+    pts = np.float32(pts).reshape(-1, 1, 2)
+    return cv2.perspectiveTransform(pts, H).reshape(-1, 2)
+
+
+def project_records(records, Hs):
+    """Add pitch coordinates (x, y in meters) to each box from Detector.to_records().
+
+    Players (and anything that isn't the ball) use the bottom-center of the box, i.e. the feet on the ground.
+    The ball uses the box center. x and y are None when the frame has no homography.
+    """
+    out = []
+    for rec in records:
+        frame = rec["frame"]
+        H = Hs[frame] if frame < len(Hs) else None
+        x = y = None
+        if H is not None:
+            x1, y1, x2, y2 = rec["xyxy"]
+            point = ((x1 + x2) / 2, (y1 + y2) / 2) if rec["label"] == BALL_LABEL else ((x1 + x2) / 2, y2)
+            x, y = project_points(H, [point])[0].tolist()
+        out.append({**rec, "x": x, "y": y})
+    return out
+
+
+def to_pitch_coordinates(records, keypoints):
+    """Full step: keypoints -> homographies -> interpolate -> smooth -> project the boxes.
+
+    Returns (positions, homographies). Keep the homographies for debugging or drawing the pitch overlay.
+    """
+    Hs = [estimate_homography(kp) for kp in keypoints]
+    Hs = interpolate_homographies(Hs)
+    Hs = smooth_homographies(Hs)
+    return project_records(records, Hs), Hs

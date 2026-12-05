@@ -10,3 +10,11 @@ describe measured geometry, not the true cause of the goal.
 Input:  per-frame features and config thresholds
 Output: list of triggered faults and the final label
 """
+
+BASE_CONFIGS = {
+    "line_gap": 0,
+    "lagging_defender": 0,
+    "delayed_shift": 0,
+    "numerical_deficit": 0,
+    "unpressured_ball": 0
+}

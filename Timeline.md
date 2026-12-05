@@ -3,7 +3,7 @@
 > **CURRENTLY: Oct 25, end of Week 3 (~27% through).**
 > Should have: setup done, clips chosen, detection and tracking started, rough homography on one clip. Metrics start ~Oct 28.
 
-## Milestones
+## Milestones (Intial)
 
 | Week | Dates | Milestone | PR branch |
 |---|---|---|---|
@@ -13,6 +13,18 @@
 | 5-6 | Nov 5-18 | Fault rules and labeling | `pipeline/faults-labeling` |
 | 6-7 | Nov 12-25 | Evaluation | `pipeline/evaluation` |
 | 7-8 | Nov 19-Dec 2 | Report and demo | `pipeline/final` |
+
+## Milestones (Adjusted)
+
+| Phase | Dates | Milestone | PR branch |
+|---|---|---|---|
+| 1 | Oct 08-Oct 25 | Setup, literature review, clips chosen | `pipeline/setup` |
+| 2 | Oct 26-Nov 18 | Video to pitch coordinates | `pipeline/video-to-positions` |
+| 3 | Oct 17-Nov 23 | Metrics and overlay | `pipeline/metrics-overlay` |
+| 4 | Nov 21-Nov 27 | Fault rules and labeling | `pipeline/faults-labeling` |
+| 5 | Nov 26-Dec 01 | Evaluation | `pipeline/evaluation` |
+| 6 | Nov 30-Dec 04 | Report and demo (Rough Draft) | `pipeline/final` |
+| 7 | Dec 04-Dec 14 | Final paper and presentation | `N/A` |
 
 One PR per milestone, merged to `main` when the milestone's output exists.
 
@@ -25,14 +37,15 @@ One PR per milestone, merged to `main` when the milestone's output exists.
 - [x] Literature review notes
 
 **Video to positions** [Current]
-- [ ] Object detection (IP)
-  - [ ] Player and Ball
-  - [ ] Pitch Landmarks
-- [ ] Model fine-tuning
-- [ ] Tracking
-- [ ] Team assignment
-- [ ] Homography
-- [ ] *Output: one clip as `frame, id, team, x, y`*
+- [x] Object detection 
+  - [x] Player and Ball
+  - [x] Pitch Landmarks
+- [x] Model fine-tuning (Could be improved)
+- [x] Tracking
+- [x] Team assignment
+- [x] Field calibration
+- [x] Homography
+- [x] *Output: one clip as `frame, id, team, x, y`*
 
 **Metrics and overlay**
 - [ ] Defensive radius and line metrics

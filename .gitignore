@@ -1,6 +1,16 @@
 # Data and video (large, and may have redistribution limits)
-data/*
-!data/.gitkeep
+data/input/*
+data/output/*
+
+data/dataset_features/*
+!data/dataset_features/.gitkeep
+data/dataset_landmarks/*
+!data/dataset_landmarks/.gitkeep
+
+self_annotate/raw_videos/*
+self_annotate/hand_annotated/*
+self_annotate/unannotated_frames/*
+
 *.mp4
 *.avi
 *.mov
@@ -15,10 +25,6 @@ data/*
 *.ckpt
 runs/
 weights/
-
-# Generated outputs (keep a few README demos in assets/ instead)
-outputs/*
-!outputs/.gitkeep
 
 # Python
 __pycache__/
@@ -55,3 +61,9 @@ Thumbs.db
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+
+# Models
+models/
+
+# Misc
+PersonalNotes.md
