@@ -42,10 +42,10 @@ One PR per milestone, merged to `main` when the milestone's output exists.
   - [x] Pitch Landmarks
 - [x] Model fine-tuning (Could be improved)
 - [x] Tracking
-- [ ] Team assignment
-- [ ] Field calibration
-- [ ] Homography
-- [ ] *Output: one clip as `frame, id, team, x, y`*
+- [x] Team assignment
+- [x] Field calibration
+- [x] Homography
+- [x] *Output: one clip as `frame, id, team, x, y`*
 
 **Metrics and overlay**
 - [ ] Defensive radius and line metrics
