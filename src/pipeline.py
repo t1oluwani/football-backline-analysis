@@ -31,7 +31,6 @@ BOARD_STAGES = ["projected", "cleaned", "contextualized"]
 
 BALL_LABEL = "BID"      # must match configs.classes.CLASS_LABELS
 
-
 # HELPERS
 def get_fps(video_path):
     cap = cv2.VideoCapture(video_path)

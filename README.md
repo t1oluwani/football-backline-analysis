@@ -121,9 +121,8 @@ or the older stage-by-stage entry: `cd src && python run.py` (clip set in `confi
 
 - The label is only as good as the tracking: heavy occlusion, compressed far-goal angles or missing pitch markings reduce coverage, and the classifier reports INCONCLUSIVE below 40% coverage of the critical window rather than guessing.
 - I was not able to get the ball tracked consistently or the landmark detection to stay stable, so ball-based measures are less dependable and the homography stays jittery.
-- Defending-team inference is a heuristic (goalkeeper/ball position); check it per clip.
-- Thresholds are the untuned initial values from the proposal.
-- The critical window is a fixed final-T-seconds (default 5 s); shot detection is not automated.
+- Defending-team inference is a heuristic rather than learned (goalkeeper/ball position); basically whichever gk is in frame by the end of the video (check it per clip).
+- The critical window is a fixed final-T-seconds (currently 5s); shot detection is not automated or detected.
 
 ## References
 

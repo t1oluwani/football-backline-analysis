@@ -29,8 +29,8 @@ UPLOAD_DIR = os.path.join(ROOT, "data", "input", "uploads")
 OUTPUT_DIR = os.path.join(ROOT, "data", "output")
 
 LABEL_MEANING = {
-    "BREAKDOWN":    "The defense lost its structure — at least one structural fault held before the shot.",
-    "BREAKTHROUGH": "The defense held its shape — the goal was scored in spite of an intact structure.",
+    "BREAKDOWN":    "The defense lost its structure: at least one structural fault held before the shot.",
+    "BREAKTHROUGH": "The defense held its shape: the goal was scored in spite of an intact structure.",
     "INCONCLUSIVE": "Tracking coverage was too thin to judge the defensive shape reliably.",
 }
 
@@ -41,7 +41,7 @@ METRIC_HELP = {
     "goal_side": "Defending outfield players between the ball and their goal",
 }
 
-st.set_page_config(page_title="Backline — Breakdown vs Breakthrough", page_icon="⚽", layout="wide")
+st.set_page_config(page_title="Backline: Breakdown vs Breakthrough", page_icon="⚽", layout="wide")
 ui.inject_css()
 
 

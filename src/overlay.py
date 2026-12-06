@@ -61,7 +61,7 @@ def draw_ground_ellipse(frame, x1, y1, x2, y2, color):
     cx, cy = (x1 + x2) // 2, y2
     ax = max(6, int((x2 - x1) * 0.65))
     ay = max(3, int(ax * 0.32))
-    cv2.ellipse(frame, (cx, cy), (ax, ay), 0, -30, 210, (0, 0, 0), 2, AA)   # dark outline for contrast
+    cv2.ellipse(frame, (cx, cy), (ax, ay), 0, -30, 210, (0, 0, 0), 3, AA)   # dark outline for contrast
     cv2.ellipse(frame, (cx, cy), (ax, ay), 0, -30, 210, color, 1, AA)
 
 BALL_TRI_COLOR = (11, 158, 245)   # amber #F59E0B, matching the tactical board's ball marker
