@@ -46,7 +46,7 @@ SMOOTH_WINDOW = 5          # frames, odd; 1 = off. Players only, never the ball.
 
 DEFEND_WINDOW_S = 2.0      # seconds before the last frame used to decide who is defending
 
-# BOARD LOOK (BGR) — palette mirrors the app's design system (src/ui_theme.py)
+# BOARD LOOK (BGR) — palette mirrors the app's design system (src/streamlit_ui.py)
 SCALE = 10                 # pixels per meter
 MARGIN = 30                # pixels around the pitch (left/right/bottom)
 HEADER_H = 52              # pixels: charcoal info band above the pitch

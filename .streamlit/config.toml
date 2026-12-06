@@ -7,7 +7,7 @@ maxUploadSize = 500
 gatherUsageStats = false
 
 [theme]
-# Premium football-analytics dark theme (tokens mirrored in src/ui_theme.py)
+# Premium football-analytics dark theme (tokens mirrored in src/streamlit_ui.py)
 base = "dark"
 primaryColor = "#22C55E"
 backgroundColor = "#0B0F0D"
