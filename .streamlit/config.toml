@@ -1,0 +1,16 @@
+[server]
+# Local analysis tool: listen on localhost only, never on all interfaces.
+address = "127.0.0.1"
+maxUploadSize = 500
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+# Premium football-analytics dark theme (tokens mirrored in src/ui_theme.py)
+base = "dark"
+primaryColor = "#22C55E"
+backgroundColor = "#0B0F0D"
+secondaryBackgroundColor = "#111915"
+textColor = "#F5F7F5"
+font = "sans serif"
