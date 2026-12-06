@@ -5,7 +5,7 @@ explore the annotated video, the tactical board, the BREAKDOWN / BREAKTHROUGH ca
 a summary, the full evidence, and a stubbed AI-coach section.
 
 This file only orchestrates and displays: all analysis lives in src/ (analysis.analyze)
-and all styling in src/ui_theme.py (the design system).
+and all styling in src/streamlit_ui.py (the design system).
 
 Run from the repo root:
     streamlit run app.py
@@ -21,10 +21,9 @@ for p in (SRC, ROOT):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from analysis import analyze, weights_available        # noqa: E402
-from mock_data import mock_analyze                     # noqa: E402
-import coach                                           # noqa: E402
-import ui_theme as ui                                  # noqa: E402
+from analysis import analyze, weights_available        
+import coach                                           
+import streamlit_ui as ui                                 
 
 UPLOAD_DIR = os.path.join(ROOT, "data", "input", "uploads")
 OUTPUT_DIR = os.path.join(ROOT, "data", "output")
@@ -78,12 +77,6 @@ def run_analysis(video_path):
     st.session_state.result = result
 
 
-def run_demo():
-    with st.status("Building synthetic demo…", expanded=False) as status:
-        st.session_state.result = mock_analyze(OUTPUT_DIR, progress=st.write)
-        status.update(label="Synthetic demo ready", state="complete")
-
-
 # ---------------------------------------------------------------- sidebar: upload & controls
 with st.sidebar:
     st.markdown(ui.brand_block(), unsafe_allow_html=True)
@@ -93,8 +86,7 @@ with st.sidebar:
     if missing:
         st.warning("Model weights not found — the real pipeline can't run yet. "
                    "Place the fine-tuned weights in `src/models/` "
-                   f"({', '.join(os.path.basename(p) for p in missing.values())}). "
-                   "You can still explore the app with the synthetic demo below.")
+                   f"({', '.join(os.path.basename(p) for p in missing.values())}). ")
 
     uploaded = st.file_uploader("Video clip", type=["mp4", "mov", "avi", "mkv", "webm"])
     if uploaded is not None and st.button("Analyze clip", type="primary", use_container_width=True,
@@ -104,13 +96,6 @@ with st.sidebar:
         with open(clip_path, "wb") as f:
             f.write(uploaded.getbuffer())
         run_analysis(clip_path)
-
-    st.divider()
-    st.caption("No weights or clip at hand?")
-    if st.button("Load synthetic demo", use_container_width=True,
-                 help="Scripted positions run through the real metrics, fault rules and board "
-                      "renderer. Clearly labeled — not real footage analysis."):
-        run_demo()
 
     if "result" in st.session_state and st.button("Clear results", use_container_width=True):
         del st.session_state.result
@@ -138,13 +123,9 @@ if result is None:
                         "returns INCONCLUSIVE instead of a guess, and interpolated positions are always "
                         "drawn distinctly.</p>"),
                 unsafe_allow_html=True)
-    st.info("Upload a clip in the sidebar to begin, or load the synthetic demo.")
+    st.info("Upload a clip in the sidebar to begin.")
     st.stop()
 
-if result.get("mock"):
-    st.warning("**Synthetic demo** — positions are scripted, not from footage. The metrics, "
-               "fault rules, label and board below are computed by the real analysis code.",
-               icon="🧪")
 
 # ------------------------------------------------ conclusion banner
 cls = result["classification"]
@@ -170,12 +151,8 @@ with tab_video:
         if not show_video(result.get("annotated_video"),
                           "Defensive radii, back-line links with gap distances (red once over the "
                           "threshold), the 5 m pressure circle around the ball, and a live metric "
-                          "HUD. The amber triangle marks the ball."):
-            if result.get("mock"):
-                st.info("The synthetic demo has no source footage, so there is no annotated video. "
-                        "See the tactical board tab — it shows the same scripted sequence.")
-            else:
-                st.error("The annotated video is missing from the output directory.")
+                          "HUD. The amber triangle marks the ball."):    
+            st.error("The annotated video is missing from the output directory.")
     with col_m:
         s = result["metrics_summary"]
         st.subheader("Clip metrics")
