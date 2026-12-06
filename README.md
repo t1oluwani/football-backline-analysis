@@ -116,13 +116,11 @@ or the older stage-by-stage entry: `cd src && python run.py` (clip set in `confi
 
 `src/coach.py` holds the intended flow (findings → LLM coach script → ElevenLabs audio) with the finding-extraction implemented and the two API calls as documented stubs. API keys are expected in the `LLM_API_KEY` / `ELEVENLABS_API_KEY` environment variables; the prompt is `COACH_PROMPT`.
 
-## Evaluation
-
 
 ## Limitations
 
-- Wasn't able to get the models to tracking the ball consistently as well as landmark unjitterarily
 - The label is only as good as the tracking: heavy occlusion, compressed far-goal angles or missing pitch markings reduce coverage, and the classifier reports INCONCLUSIVE below 40% coverage of the critical window rather than guessing.
+- I was not able to get the ball tracked consistently or the landmark detection to stay stable, so ball-based measures are less dependable and the homography stays jittery.
 - Defending-team inference is a heuristic (goalkeeper/ball position); check it per clip.
 - Thresholds are the untuned initial values from the proposal.
 - The critical window is a fixed final-T-seconds (default 5 s); shot detection is not automated.

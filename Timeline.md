@@ -48,25 +48,25 @@ One PR per milestone, merged to `main` when the milestone's output exists.
 - [x] *Output: one clip as `frame, id, team, x, y`*
 
 **Metrics and overlay**
-- [ ] Defensive radius and line metrics
-- [ ] Overlay on video
-- [ ] Concurrent Tactical Board play by play
-- [ ] *Output: one annotated clip (main demo visual)*
+- [x] Defensive radius and line metrics
+- [x] Overlay on video
+- [x] Concurrent Tactical Board play by play
+- [x] *Output: one annotated clip (main demo visual)*
 
 **Faults and labeling** [Goal]
-- [ ] Fault rules and labels
-  - [ ] Tweak Definitions (particularly defender players vs players defending)
-- [ ] Hand-label validation set
-- [ ] End-to-end run on all clips
-- [ ] *Output: label and triggering faults per clip*
+- [x] Fault rules and labels
+  - [x] Tweak Definitions (particularly defender players vs players defending)
+- [x] Hand-label real-time validation set
+- [x] End-to-end run on all clips
+- [x] *Output: label and triggering faults per clip*
 
 **Evaluation**
-- [ ] Agreement with hand labels
-- [ ] Threshold sensitivity
-- [ ] Perception error
-- [ ] *Output: results table*
+- [x] Agreement with manual labeling
+- [x] Threshold sensitivity
+- [x] Perceivable error
+- [x] *Output: results table*
 
 **Final**
 - [ ] Error analysis
-- [ ] README and demo assets
+- [x] README and demo assets
 - [ ] Report and slides
