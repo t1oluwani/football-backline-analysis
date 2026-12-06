@@ -94,7 +94,7 @@ They come from the training notebooks in `notebooks/`.
 
 ## Usage
 
-**Streamlit app (recommended):**
+**Streamlit GUI:**
 
 ```bash
 streamlit run app.py
@@ -104,13 +104,27 @@ Then upload a 10–20 s tactical-cam clip ending at the shot and hit **Analyze c
 
 The server listens on `127.0.0.1` only (see `.streamlit/config.toml`).
 
-**CLI, no frontend:**
+**No GUI:**
 
 ```bash
 python -c "import sys; sys.path[:0] = ['src', '.']; from analysis import analyze; analyze('data/input/clip.mp4', 'data/output', progress=print)"
 ```
 
-or the older stage-by-stage entry: `cd src && python run.py` (clip set in `configs/videos.py`). Every stage's output is saved as JSON under `data/output/<clip>/` so later stages can be rerun from disk.
+or run the pipeline one stage at a time, stopping where you like (from `src/`; clip set in `configs/videos.py`, or pass `--clip`):
+
+```bash
+cd src
+python run.py --raw             # detection + tracking only
+python run.py --sanitize        # + remove junk boxes
+python run.py --contextualize   # + team assignment
+python run.py --project         # + pitch landmarks, positions in meters
+python run.py --clean           # + outliers removed, gaps filled, smoothing
+python run.py --sides           # + defending/attacking team, tactical board (default)
+
+python run.py --clip path/to/clip.mp4 --out some/dir   # override clip / output folder
+```
+
+Only one stage flag at a time; with none, it runs everything (`--sides`). The first three need only the features model; the last three also run the landmark model, so `PITCH_POINTS` in `homography.py` must be filled in. Every stage's output is saved as JSON under `data/output/<clip>/`, next to `features.mp4` and `board.mp4`, so later stages can be rerun from disk.
 
 ## Future work: AI coach narration
 
