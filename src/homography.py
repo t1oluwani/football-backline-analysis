@@ -39,11 +39,13 @@ PITCH_POINTS = {
 }
 
 BALL_LABEL = "BID"      # must match the ball label from configs.classes.CLASS_LABELS
-MIN_POINTS = 4          # a homography needs at least 4 point pairs
+MIN_POINTS = 5          # a homography needs 4 pairs; we demand one spare for cross-checking
+MIN_INLIER_RATIO = 0.6  # under this, the detected landmarks disagree with each other -> frame unused
 RANSAC_THRESH_M = 1.0   # reprojection error (meters, since the target is the pitch) to count as an inlier
 MAX_GAP = 15            # frames: longest run of failed frames we will interpolate over
-SMOOTH_WINDOW = 5       # frames: moving-average window (odd); 1 = no smoothing
-
+SMOOTH_WINDOW = 7       # frames: moving-average window (odd); 1 = no smoothing
+OUTLIER_WINDOW = 7      # frames: neighborhood used to spot a homography that jumps away
+OUTLIER_MAX_DEV_M = 6.0 # m: a frame whose projection deviates this far from its neighbors is dropped
 
 # HOMOGRAPHY
 def estimate_homography(keypoints):
@@ -61,11 +63,65 @@ def estimate_homography(keypoints):
     if len(src) < MIN_POINTS:
         return None
 
-    H, _ = cv2.findHomography(np.float32(src), np.float32(dst), cv2.RANSAC, RANSAC_THRESH_M)
+    H, mask = cv2.findHomography(np.float32(src), np.float32(dst), cv2.RANSAC, RANSAC_THRESH_M)
     if H is None or not np.isfinite(H).all() or abs(H[2, 2]) < 1e-9:
+        return None
+
+    # consistency gate: the landmarks must agree with each other. RANSAC inliers are the
+    # points the fitted homography explains within RANSAC_THRESH_M; too few, or too small a
+    # fraction of what was detected, means the detections contradict each other -> unusable.
+    inliers = int(mask.sum()) if mask is not None else 0
+    if inliers < MIN_POINTS or inliers / len(src) < MIN_INLIER_RATIO:
         return None
     return H / H[2, 2]  # normalized so matrices can be blended element-wise
 
+def sample_points_from_keypoints(keypoints):
+    """A fixed 3x3 grid of image points spanning where the pitch was ever detected.
+
+    Used to compare homographies across frames in a way that is independent of the
+    video's resolution: the same image points, projected through each frame's H,
+    should move smoothly in pitch meters as the camera pans.
+    """
+    xs, ys = [], []
+    for kp in keypoints:
+        if kp is None:
+            continue
+        for x, y in kp:
+            if x > 0 or y > 0:                    # (0, 0) = undetected
+                xs.append(x)
+                ys.append(y)
+    if not xs:
+        return None
+    gx = np.linspace(min(xs), max(xs), 3)
+    gy = np.linspace(min(ys), max(ys), 3)
+    return np.float32([(x, y) for y in gy for x in gx])
+
+
+def reject_outlier_homographies(Hs, sample_pts, window=OUTLIER_WINDOW, max_dev_m=OUTLIER_MAX_DEV_M):
+    """Drop homographies that disagree wildly with their temporal neighbors.
+
+    Each frame's H projects the same image sample points into pitch meters; a correct
+    sequence moves those projections smoothly (a pan shifts them slowly), while a bad
+    fit throws them meters away for a frame or two. Any frame whose projection deviates
+    more than max_dev_m from the median of its neighbors is set to None, and the usual
+    interpolation then bridges it from the good frames on either side.
+    """
+    if sample_pts is None:
+        return list(Hs)
+    proj = [None if H is None else project_points(H, sample_pts) for H in Hs]
+    k = window // 2
+    out = list(Hs)
+    for i, H in enumerate(Hs):
+        if H is None:
+            continue
+        neigh = [proj[j] for j in range(max(0, i - k), min(len(Hs), i + k + 1))
+                 if j != i and proj[j] is not None]
+        if len(neigh) < 2:
+            continue                              # nothing to judge against: keep it
+        med = np.median(np.stack(neigh), axis=0)
+        if np.linalg.norm(proj[i] - med, axis=1).max() > max_dev_m:
+            out[i] = None
+    return out
 
 def interpolate_homographies(Hs, max_gap=MAX_GAP):
     """Fill frames where estimation failed by blending the nearest good frames.
@@ -137,12 +193,19 @@ def project_records(records, Hs):
     return out
 
 
+def estimate_homographies(keypoints):
+    """Keypoints -> cleaned homography series: per-frame fit (with the quality gate),
+    temporal outlier rejection, interpolation of the dropped/failed frames, smoothing."""
+    Hs = [estimate_homography(kp) for kp in keypoints]
+    Hs = reject_outlier_homographies(Hs, sample_points_from_keypoints(keypoints))
+    Hs = interpolate_homographies(Hs)
+    return smooth_homographies(Hs)
+
+
 def to_pitch_coordinates(records, keypoints):
-    """Full step: keypoints -> homographies -> interpolate -> smooth -> project the boxes.
+    """Full step: keypoints -> cleaned homographies -> project the boxes.
 
     Returns (positions, homographies). Keep the homographies for debugging or drawing the pitch overlay.
     """
-    Hs = [estimate_homography(kp) for kp in keypoints]
-    Hs = interpolate_homographies(Hs)
-    Hs = smooth_homographies(Hs)
+    Hs = estimate_homographies(keypoints)
     return project_records(records, Hs), Hs

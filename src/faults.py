@@ -21,7 +21,7 @@ THRESHOLDS = {
     "unpressured_ball":  {"value": 5.0,  "unit": "m",  "sustain_s": 1.5},
 }
 
-CRITICAL_WINDOW_S = 5.0    # final T seconds before the shot (clips end at the shot)
+CRITICAL_WINDOW_S = 7.0    # final T seconds before the shot (whole clip when it's shorter); visuals always cover the full video — only the verdict uses this
 MIN_COVERAGE = 0.4         # below this fraction of usable frames in the window -> INCONCLUSIVE
 
 FAULT_DESCRIPTIONS = {
@@ -94,9 +94,13 @@ def detect_fault(name, metric_frames, thresholds=THRESHOLDS):
 def classify(metric_frames, fps, window_s=CRITICAL_WINDOW_S, thresholds=THRESHOLDS):
     """Label the clip from its metrics. Returns the full classification record.
 
-    Only faults inside the critical window (final window_s seconds) count toward the
-    label; coverage is the fraction of window frames that had usable metrics, and when
-    it is too low the label is INCONCLUSIVE rather than a guess.
+    Only faults inside the critical window count toward the label: the final window_s
+    seconds, or the whole clip when it is shorter than that. Coverage is the fraction of
+    window frames that had usable metrics, and when it is too low the label is
+    INCONCLUSIVE rather than a guess.
+
+    This window bounds the verdict only. Callers draw the tactical visuals over every
+    metric frame, so the overlays and board cover the full clip either way.
     """
     if not metric_frames:
         return {"label": "INCONCLUSIVE", "faults": [], "window": None, "coverage": 0.0,
@@ -106,8 +110,9 @@ def classify(metric_frames, fps, window_s=CRITICAL_WINDOW_S, thresholds=THRESHOL
     end_t = metric_frames[-1]["t"]
     start_t = max(0.0, end_t - window_s)
     window = [m for m in metric_frames if m["t"] >= start_t]
+    span = end_t - start_t          # the window actually used: window_s, or the whole clip if shorter
 
-    expected = max(1, int(round((end_t - start_t) * fps)) + 1)
+    expected = max(1, int(round(span * fps)) + 1)
     coverage = min(1.0, len(window) / expected)
 
     events = []
@@ -122,18 +127,19 @@ def classify(metric_frames, fps, window_s=CRITICAL_WINDOW_S, thresholds=THRESHOL
     elif events:
         label = "BREAKDOWN"
         names = sorted({e["fault"].replace("_", " ") for e in events})
-        reason = (f"{len(events)} structural fault event(s) held in the final {window_s:.0f}s "
+        reason = (f"{len(events)} structural fault event(s) held in the final {span:.0f}s "
                   f"before the shot: {', '.join(names)}.")
     else:
         label = "BREAKTHROUGH"
-        reason = (f"No structural fault was detected in the final {window_s:.0f}s: the goal was "
+        reason = (f"No structural fault was detected in the final {span:.0f}s: the goal was "
                   "scored against a defense that held its shape (by these geometric definitions).")
 
     return {
         "label": label,
         "reason": reason,
         "faults": events,
-        "window": {"start_t": round(start_t, 2), "end_t": round(end_t, 2), "seconds": window_s},
+        "window": {"start_t": round(start_t, 2), "end_t": round(end_t, 2),
+                   "seconds": round(span, 2), "requested_seconds": window_s},
         "coverage": round(coverage, 3),
         "thresholds": thresholds,
     }

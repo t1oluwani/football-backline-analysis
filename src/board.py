@@ -81,8 +81,7 @@ def build_board(records, keypoints, fps):
 
     Frames with no usable homography are dropped (there is nothing to place them with).
     """
-    Hs = [hg.estimate_homography(kp) for kp in keypoints]
-    Hs = hg.smooth_homographies(hg.interpolate_homographies(Hs))
+    Hs = hg.estimate_homographies(keypoints)   # quality gate + outlier rejection + interp + smooth
     rows = []
     for rec in hg.project_records(records, Hs):
         if rec["x"] is None:

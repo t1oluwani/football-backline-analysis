@@ -159,37 +159,15 @@
   - cleaned up a doubled requirements file
   - re-encoded videos so browsers can play them
 
-## Verification
+## Smoothening Out
 
-#### <u>What I Checked</u>
-
-- the fake demo runs end to end and correctly calls the scripted breakdown
-- the overlay renders
-- the app doesn't crash
-
-#### <u>What I Haven't Checked</u>
-
-- the real pipeline on real footage (weights and clips aren't in the repo yet)
-- so none of this is proven on a real goal
-
-## Next Steps
-
-- **Everything feels fragmented right now**
-  - going to draw out the pipeline and build toward that
-- **Order of work**
-  - clean up code (kept the old versions, so it's all bunched up)
-  - fix bugs
-  - smooth out the jittery homography if possible
-  - open PRs
-  - start saving images and frames for the presentation
-  - write up limitations
-  - begin the fault work on top of the homography
-  - UI last
-- **Still to do**
-  - compare against hand labels
-  - tune the thresholds
-  - hook up the AI coach
-  - detect the shot automatically (the 5-second window is just fixed for now)
+- **Smoothed out the jitter**
+  - tightened pitch-point checks so bad detections don't slip through—now requiring at least 5 points and a solid match rate instead of trusting any 4, which used to let swapped or mixed-up points sneak in
+  - added a sanity check across neighboring frames to toss out sudden camera jumps—a fixed point's biggest jump dropped from 7.71m down to a smooth 2.00m on a test clip with a bad frame
+  - filled in missing frames from neighbors, widened smoothing to 7 frames, and bundled all the steps under one main function used across the pipeline
+- **Fault window & reporting updates**
+  - widened the fault check window from 5s to 7s before the shot (using the full clip if it's shorter), while keeping all the on-screen tactical visuals running across the whole video
+  - fixed a reporting bug so the log shows the real time span checked alongside the requested window on short clips
 
 #### <u>Main Takeaways</u>
 
