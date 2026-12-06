@@ -131,7 +131,7 @@ class Detector:
         orig_w, orig_h, fps = get_video_info(in_path)
 
         os.makedirs(out_dir, exist_ok=True)
-        out_path = create_unique_name(os.path.join(out_dir, f"sanitized_{self.kind}.mp4"))
+        out_path = create_unique_name(os.path.join(out_dir, f"{self.kind}.mp4"))
         print(f"\n Writing sanitized {self.kind} video to: {os.path.abspath(out_path)} \n")
 
         writer = cv2.VideoWriter(out_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (orig_w, orig_h))
