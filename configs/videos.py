@@ -1,8 +1,12 @@
-INPUT_DIR = f"../data/input"
+import os
 
-OUTPUT_DIR = f"../data/output"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-RUNS_DIR = f"../data/runs"
+INPUT_DIR = os.path.join(REPO_ROOT, "data", "input")
+
+OUTPUT_DIR = os.path.join(REPO_ROOT, "data", "output")
+
+RUNS_DIR = os.path.join(REPO_ROOT, "data", "runs")
 
 DEFAULT_IMGSZ = 1280 
 
@@ -10,7 +14,7 @@ DEFAULT_IMGSZ = 1280
 
 
 ## Personal Local Videos (Replace with your own video paths)
-## ===============================================================================================
+## ================================================================================================================================
 # VIDEO_NAME = "24-25 Bayer 04 Leverkusen vs  VfL Bochum Tactical Cam_5242_5250.mp4"
 # VIDEO_NAME = "FULL MATCH _ Belgium 1-0 Portugal _ VIP Tactical Camera _ EURO 2020 __2520_2536.mp4"
 # VIDEO_NAME = "FULL MATCH _ Belgium 1-2 Italy _ VIP Tactical Camera _ EURO 2020 __2649_2658.mp4"
