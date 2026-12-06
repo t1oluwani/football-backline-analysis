@@ -38,6 +38,41 @@ def get_video_info(video_path):
     return w, h, fps
 
 
+def reencode_for_web(video_path, out_path=None):
+    """Re-encode an OpenCV-written (mp4v) video to H.264 so browsers/Streamlit can play it.
+
+    Uses PyAV (already a dependency). Falls back to returning the original path with a
+    warning if no H.264 encoder is available, rather than failing the whole analysis.
+    """
+    if out_path is None:
+        root, _ = os.path.splitext(video_path)
+        out_path = f"{root}_web.mp4"
+    try:
+        import av
+    except ImportError:
+        print("[utils] PyAV not installed; leaving video as-is (may not play in a browser)")
+        return video_path
+
+    for codec in ("libx264", "h264_videotoolbox", "h264"):
+        try:
+            with av.open(video_path) as inp, av.open(out_path, "w") as out:
+                vs = inp.streams.video[0]
+                rate = vs.average_rate or 30
+                ostream = out.add_stream(codec, rate=rate)
+                ostream.width, ostream.height = vs.width, vs.height
+                ostream.pix_fmt = "yuv420p"
+                if codec == "libx264":
+                    ostream.options = {"crf": "23", "preset": "veryfast"}
+                for frame in inp.decode(vs):
+                    out.mux(ostream.encode(frame.reformat(format="yuv420p")))
+                out.mux(ostream.encode())   # flush
+            return out_path
+        except Exception as e:                       # try the next encoder
+            err = e
+    print(f"[utils] H.264 re-encode failed ({err}); leaving video as-is")
+    return video_path
+
+
 def resize_video(video_path, out_path, size):
     """Write a copy of the video resized (stretched) to size = (width, height)."""
     _, _, fps = get_video_info(video_path)
