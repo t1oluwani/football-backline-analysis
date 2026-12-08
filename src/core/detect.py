@@ -30,15 +30,10 @@ from ultralytics import YOLO
 
 sys.path.append(os.path.abspath(".."))
 from configs.classes import CLASS_LABELS
-from configs.model import WEIGHTS, TRACKER
-from configs.videos import DEFAULT_IMGSZ
+from configs.model import WEIGHTS, TRACKER, KPT_CONF
+from configs.videos import DEFAULT_IMGSZ, LANDMARK_BATCH, LANDMARK_FRAME_SKIPS
 from vis.overlay import annotate_landmarks, annotate_features
 from core.utils import *
-
-KPT_CONF = 0.5
-LANDMARK_BATCH = 16       # frames per model call for landmarks (lower if GPU runs out of memory)
-LANDMARK_FRAME_SKIPS = 3   # run landmark detection on every Nth frame (1 = every frame)
-
 
 class Detector:
     def __init__(self, kind, frame_skips=1, **predict_kwargs):
