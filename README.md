@@ -136,7 +136,7 @@ Only one stage flag at a time; with none, it runs everything (`--sides`). The fi
 - The label is only as good as the tracking: heavy occlusion, compressed far-goal angles or missing pitch markings reduce coverage, and the classifier reports INCONCLUSIVE below 40% coverage of the critical window rather than guessing.
 - I was not able to get the ball tracked consistently or the landmark detection to stay stable, so ball-based measures are less dependable and the homography stays jittery.
 - Defending-team inference is a heuristic rather than learned (goalkeeper/ball position); basically whichever gk is in frame by the end of the video (check it per clip).
--  The critical window is a fixed final-T-seconds (default 7s, or whole clip if shorter); shot detection is not automated or detected. 
+-  The critical window is a fixed final-T-seconds (5s atm); shot detection is not automated or detected. 
 
 ## References
 

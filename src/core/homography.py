@@ -9,14 +9,6 @@ Input:  per-frame keypoints from detect.py (Detector.landmarks().to_keypoints)
         and per-frame boxes from detect.py (Detector.features().to_records),
         both in the ORIGINAL video's pixel coordinates
 Output: per-frame (x, y) pitch positions for players and the ball
-
-This module is pure geometry (numpy + OpenCV); it never runs a model itself.
-
-Pipeline usage:
-    records = detector.to_records(ft_results)
-    pitch_points = landmarks.to_keypoints(lm_results, video_path)
-
-    positions, homographies = to_pitch_coordinates(records, pitch_points)
 """
 import bisect
 

@@ -1,17 +1,4 @@
-"""Design system for the Streamlit frontend: color tokens, global CSS, HTML components.
-
-Single source of truth for the app's visual identity (premium football-analytics dark
-theme: charcoal + green + white). app.py injects CSS from here and builds its custom
-banners/cards through the helpers, so every screen shares one design language.
-
-The same palette is mirrored (as BGR) in board.py and overlay.py for the rendered videos,
-and in .streamlit/config.toml for Streamlit's native theme.
-
-Usage:
-    import streamlit_ui as ui
-    ui.inject_css()
-    st.markdown(ui.verdict_banner("BREAKDOWN", meaning, reason, chips), unsafe_allow_html=True)
-"""
+"""Stylings for the Streamlit frontend: color tokens, global CSS, HTML components."""
 import html as _html
 
 import streamlit as st
@@ -426,7 +413,7 @@ def hero():
   <h1>Diagnosing goals: <span class="accent">Breakdown</span> vs <span class="accent">Breakthrough</span></h1>
   <p>Upload a short tactical-cam clip of the build-up to a goal. The system recovers every player's
   position on the pitch, overlays defensive radii and inter-defender lines on the footage, and rules
-  on whether the defense lost its structure — formational and positional faults only, measured in
+  on whether the defense lost its structure, formational and positional faults only, measured in
   meters, with the evidence shown for every call.</p>
   <div class="fb-steps">
     <div class="step"><b>01</b> Upload clip</div>

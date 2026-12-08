@@ -57,11 +57,11 @@ def main(argv=None):
 
     # heavy imports after parsing, so --help and typos are instant
     from configs.videos import INPUT_VIDEO_PATH, OUTPUT_DIR
-    from detect import Detector
-    from overlay import render_video, annotate_features
-    from pipeline import run_features, run_landmarks, run_board, get_fps
-    from board import render_board_video
-    from utils import create_unique_name
+    from core.detect import Detector
+    from vis.overlay import render_video, annotate_features
+    from core.pipeline import run_features, run_landmarks, run_board, get_fps
+    from vis.board import render_board_video
+    from core.utils import create_unique_name
 
     in_path = args.clip or INPUT_VIDEO_PATH
     out_dir = args.out or OUTPUT_DIR

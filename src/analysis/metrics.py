@@ -9,10 +9,6 @@ so it can be tested independently of video noise.
 Input:  board rows (from board.clean_board + board.apply_sides, in meters, with "side")
         and the defending-team info from board.infer_defending_team
 Output: one metrics dict per frame (see frame_metrics) via compute_metrics
-
-Worth noting: All depths ("d") are distances in meters from the defended goal line along the pitch,
-so the numbers mean the same thing whichever end is being attacked.
-
 """
 import numpy as np
 

@@ -1,21 +1,14 @@
-"""Pipeline glue: runs the stages in order, stops where you ask, saves each stage.
+"""Pipeline: runs the stages in order, stops where you ask, saves each stage.
 
 Features:   raw -> sanitize -> contextualize
 Landmarks:  raw keypoints (smoothing happens on the homography, in the board step)
 Board:      projected -> cleaned -> contextualized
 
-When save_dir is given, the output of the stage you stop at is saved as JSON (save="final", the default;
-"all" keeps every stage, "none" nothing). Read one back with load_json. Detectors are passed in, so the pipeline never loads
-weights itself and you can reuse one Detector across clips.
-
-Usage:
+Example usage:
     feats = Detector.features()
     lms = Detector.landmarks()
     out = run(in_path, out_dir, feats, lms,
               features_until="contextualize", board_until="contextualized")
-
-    # stop early and look at the raw output only
-    records = run_features(in_path, feats, stop_after="raw", save_dir="data/output/clip1")
 """
 import json
 import os
@@ -23,8 +16,8 @@ import os
 import cv2
 import numpy as np
 
-import board as bd
-import processing as pr
+import vis.board as bd
+import core.processing as pr
 
 FEATURE_STAGES = ["raw", "sanitize", "contextualize"]
 BOARD_STAGES = ["projected", "cleaned", "contextualized"]
@@ -195,7 +188,7 @@ def run(in_path, out_dir, features_detector, landmark_detector,
     rows, info, Hs = run_board(records, keypoints, fps, board_until, save_dir, save="all")
 
     if layers:
-        import overlay                                    # only needed when drawing the video
+        import vis.overlay as overlay                                    # only needed when drawing the video
         overlay.render_video(in_path, os.path.join(save_dir, "features.mp4"), records, layers,
                              ctx={"homographies": Hs, "info": info})
     if render_board:

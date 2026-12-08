@@ -8,10 +8,6 @@ structure overlay (overlay.annotate_defense) and the tactical board video.
 Input:  a video clip path (10-20 s build-up ending at the shot)
 Output: a plain-dict result (also saved as results.json) with paths to the rendered
         videos and every number the UI shows, so the frontend never recomputes anything.
-
-Usage:
-    from analysis import analyze
-    result = analyze("data/input/clip.mp4", "data/output", progress=print)
 """
 import json
 import os
@@ -23,13 +19,13 @@ for p in (_SRC, _ROOT):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-import board as bd
-import faults as fl
-import metrics as mt
-import overlay as ov
-import pipeline as pl
+import vis.board as bd
+import analysis.faults as fl
+import analysis.metrics as mt
+import vis.overlay as ov
+import core.pipeline as pl
 from configs.model import WEIGHTS
-from utils import get_video_info, reencode_for_web
+from core.utils import get_video_info, reencode_for_web
 
 BALL_LABEL = "BID"
 
@@ -135,7 +131,7 @@ def analyze(video_path, out_dir, progress=None, window_s=fl.CRITICAL_WINDOW_S,
     os.makedirs(save_dir, exist_ok=True)
     _, _, fps = get_video_info(video_path)
 
-    from detect import Detector     # lazy: pulls in ultralytics/torch
+    from core.detect import Detector     # lazy: pulls in ultralytics/torch
 
     step("Detecting and tracking players and ball…")
     feats = Detector.features()

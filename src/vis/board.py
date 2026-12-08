@@ -7,24 +7,11 @@ team is defending, and renders a time-accurate top-down board.
 Input:  records from detect.py (+ team from processing.py) and per-frame keypoints
         from Detector.landmarks().to_keypoints
 Output: board rows in meters (one dict per object per frame) and a board video
-
-Everything temporal happens here, in meters, not in the image: the camera pans and zooms,
-so smoothing pixels fights the camera, while speed limits and gap sizes only make sense in meters.
-
-Coordinates: x runs along the pitch (0 .. PITCH_LENGTH), y across it (0 .. PITCH_WIDTH),
-matching whatever PITCH_POINTS in homography.py uses. t = frame / fps, in seconds.
-
-Pipeline usage:
-    rows, Hs = build_board(records, pitch_points, fps)   # project to meters
-    rows = clean_board(rows, fps)                        # outliers, gaps, jitter
-    info = infer_defending_team(rows, fps)               # from the goalkeeper
-    rows = apply_sides(rows, info)                       # adds "side", sets goalkeeper team
-    render_board_video(rows, "board.mp4", fps, info=info)
 """
 import cv2
 import numpy as np
 
-import homography as hg
+import core.homography as hg
 
 # CONFIG
 PITCH_LENGTH = 105.0

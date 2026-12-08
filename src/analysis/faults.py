@@ -21,7 +21,7 @@ THRESHOLDS = {
     "unpressured_ball":  {"value": 5.0,  "unit": "m",  "sustain_s": 1.5},
 }
 
-CRITICAL_WINDOW_S = 7.0    # final T seconds before the shot (whole clip when it's shorter); visuals always cover the full video — only the verdict uses this
+CRITICAL_WINDOW_S = 5.0    # final T seconds before the shot (whole clip when it's shorter); visuals always cover the full video — only the verdict uses this
 MIN_COVERAGE = 0.4         # below this fraction of usable frames in the window -> INCONCLUSIVE
 
 FAULT_DESCRIPTIONS = {

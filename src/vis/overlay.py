@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 
 from configs.classes import LABEL_COLORS, FALLBACK_COLOR, TEAM_COLORS
-from utils import get_video_info
+from core.utils import get_video_info
 
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 AA = cv2.LINE_AA

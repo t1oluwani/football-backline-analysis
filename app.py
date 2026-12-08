@@ -21,9 +21,9 @@ for p in (SRC, ROOT):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from analysis import analyze, weights_available        
-import coach                                           
-import streamlit_ui as ui                                 
+from analysis.analysis import analyze, weights_available        
+import analysis.coach as coach                                           
+import vis.streamlit_ui as ui                                 
 
 UPLOAD_DIR = os.path.join(ROOT, "data", "input", "uploads")
 OUTPUT_DIR = os.path.join(ROOT, "data", "output")
@@ -56,7 +56,7 @@ def show_video(path, caption=None):
 
 
 def fmt(v, suffix=""):
-    return "—" if v is None else f"{v:.1f}{suffix}"
+    return "---" if v is None else f"{v:.1f}{suffix}"
 
 
 def run_analysis(video_path):
@@ -84,7 +84,7 @@ with st.sidebar:
 
     missing = weights_available()
     if missing:
-        st.warning("Model weights not found — the real pipeline can't run yet. "
+        st.warning("Model weights not found, the real pipeline can't run yet. "
                    "Place the fine-tuned weights in `src/models/` "
                    f"({', '.join(os.path.basename(p) for p in missing.values())}). ")
 
@@ -110,8 +110,8 @@ if result is None:
     c1, c2, c3 = st.columns(3)
     c1.markdown(ui.card("Measured, not judged",
                         "<p style='margin:0;color:var(--text2);line-height:1.6'>Every verdict is an "
-                        "operational definition over pitch geometry — line gaps, depth, lateral shift, "
-                        "numbers goal-side, pressure — never an opinion about the players.</p>"),
+                        "operational definition over pitch geometry:line gaps, depth, lateral shift, "
+                        "numbers goal-side, pressure, never an opinion about the players.</p>"),
                 unsafe_allow_html=True)
     c2.markdown(ui.card("Evidence first",
                         "<p style='margin:0;color:var(--text2);line-height:1.6'>Each structural fault is "
@@ -164,7 +164,7 @@ with tab_video:
         r2c1.metric("Least pressure on ball", fmt(s.get("pressure_dist_peak"), " m"),
                     help=METRIC_HELP["pressure_dist"])
         r2c2.metric("Min goal-side defenders",
-                    "—" if s.get("goal_side_min") is None else f"{s['goal_side_min']:.0f}",
+                    "-" if s.get("goal_side_min") is None else f"{s['goal_side_min']:.0f}",
                     help=METRIC_HELP["goal_side"])
         r3c1, r3c2 = st.columns(2)
         r3c1.metric("Avg line height", fmt(s.get("line_depth_mean"), " m"),
@@ -215,7 +215,7 @@ with tab_summary:
     st.subheader("Summary")
     st.markdown(ui.summary_card(result["summary"]), unsafe_allow_html=True)
 
-    with st.expander("Full breakdown — every fault event, metric and threshold", expanded=False):
+    with st.expander("Full breakdown; every fault event, metric and threshold", expanded=False):
         st.markdown("#### Fault events in the critical window")
         if cls["faults"]:
             st.table([
