@@ -12,9 +12,6 @@ RAW_DIR = os.path.join(REPO_ROOT, "self_annotate", "raw_videos")
 
 DEFAULT_IMGSZ = 1280 
 
-
-
-
 ## Personal Local Videos (Replace with your own video paths)
 ## ================================================================================================================================
 # VIDEO_NAME = "24-25 Bayer 04 Leverkusen vs  VfL Bochum Tactical Cam_5242_5250.mp4"

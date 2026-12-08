@@ -132,7 +132,7 @@ def run_landmarks(in_path, detector, save_dir=None, video_dir=None):
     There is no smoothing stage here on purpose: the camera moves, so smoothing keypoints in pixels
     fights the pan. The board step smooths the homography instead, which is stable.
     """
-    results = detector.predict(in_path)
+    results = detector.predict(in_path, frame_skips=2)
     keypoints = detector.to_keypoints(results, in_path)
     save_json(keypoints, save_dir, "landmarks_raw")
     if video_dir is not None:
@@ -141,8 +141,7 @@ def run_landmarks(in_path, detector, save_dir=None, video_dir=None):
 
 
 # BOARD STAGES
-def run_board(records, keypoints, fps, stop_after="contextualized", save_dir=None, save="final",
-              save_homographies=False):
+def run_board(records, keypoints, fps, stop_after="contextualized", save_dir=None, save="final", save_homographies=False):
     """Records + keypoints -> board rows in meters. Returns (rows, info, homographies).
 
     save: "final" writes only the stop_after stage's JSON (plus board_info.json for "contextualized"),
