@@ -1,0 +1,280 @@
+"""Streamlit frontend for the defensive breakdown detector.
+
+Upload a clip of the build-up to a goal -> run the existing analysis pipeline ->
+explore the annotated video, the tactical board, the BREAKDOWN / BREAKTHROUGH call,
+a summary, the full evidence, and a stubbed AI-coach section.
+
+This file only orchestrates and displays: all analysis lives in src/ (analysis.analyze)
+and all styling in src/streamlit_ui.py (the design system).
+
+Run from the repo root:
+    streamlit run app.py
+"""
+import os
+import sys
+
+import streamlit as st
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(ROOT, "src")
+for p in (SRC, ROOT):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+from analysis.analysis import analyze, weights_available        
+import analysis.coach as coach                                           
+import vis.streamlit_ui as ui                                 
+
+UPLOAD_DIR = os.path.join(ROOT, "data", "input", "uploads")
+OUTPUT_DIR = os.path.join(ROOT, "data", "output")
+
+LABEL_MEANING = {
+    "BREAKDOWN":    "The defense lost its structure: at least one structural fault held before the shot.",
+    "BREAKTHROUGH": "The defense held its shape: the goal was scored in spite of an intact structure.",
+    "INCONCLUSIVE": "Tracking coverage was too thin to judge the defensive shape reliably.",
+}
+
+METRIC_HELP = {
+    "max_gap": "Largest distance between adjacent back-line defenders (m)",
+    "pressure_dist": "Distance from the ball to its nearest defender (m)",
+    "lateral_lag": "How far the line's center trails the ball across the pitch (m)",
+    "goal_side": "Defending outfield players between the ball and their goal",
+}
+
+st.set_page_config(page_title="Backline: Breakdown vs Breakthrough", page_icon="⚽", layout="wide")
+ui.inject_css()
+
+
+# ---------------------------------------------------------------- helpers
+def show_video(path, caption=None):
+    if path and os.path.exists(path):
+        st.video(path)
+        if caption:
+            st.caption(caption)
+        return True
+    return False
+
+
+def fmt(v, suffix=""):
+    return "---" if v is None else f"{v:.1f}{suffix}"
+
+
+def run_analysis(video_path):
+    with st.status("Analyzing clip…", expanded=True) as status:
+        try:
+            result = analyze(video_path, OUTPUT_DIR, progress=st.write)
+        except FileNotFoundError as e:       # missing weights
+            status.update(label="Analysis unavailable", state="error")
+            st.error(str(e))
+            return
+        except Exception as e:
+            status.update(label="Analysis failed", state="error")
+            st.error(f"The pipeline failed on this clip: {e}")
+            st.caption("Common causes: unreadable/corrupt video, no pitch markings visible "
+                       "(homography can't be estimated), or an unsupported camera angle.")
+            return
+        status.update(label="Analysis complete", state="complete")
+    st.session_state.result = result
+
+
+# ---------------------------------------------------------------- sidebar: upload & controls
+with st.sidebar:
+    st.markdown(ui.brand_block(), unsafe_allow_html=True)
+    st.caption("Upload a 10–20 s tactical-cam clip of the build-up to a goal, ending at the shot.")
+
+    missing = weights_available()
+    if missing:
+        st.warning("Model weights not found, the real pipeline can't run yet. "
+                   "Place the fine-tuned weights in `src/models/` "
+                   f"({', '.join(os.path.basename(p) for p in missing.values())}). ")
+
+    uploaded = st.file_uploader("Video clip", type=["mp4", "mov", "avi", "mkv", "webm"])
+    if uploaded is not None and st.button("Analyze clip", type="primary", use_container_width=True,
+                                          disabled=bool(missing)):
+        os.makedirs(UPLOAD_DIR, exist_ok=True)
+        clip_path = os.path.join(UPLOAD_DIR, uploaded.name)
+        with open(clip_path, "wb") as f:
+            f.write(uploaded.getbuffer())
+        run_analysis(clip_path)
+
+    if "result" in st.session_state and st.button("Clear results", use_container_width=True):
+        del st.session_state.result
+        st.rerun()
+
+
+# ---------------------------------------------------------------- main
+result = st.session_state.get("result")
+
+if result is None:
+    st.markdown(ui.hero(), unsafe_allow_html=True)
+    c1, c2, c3 = st.columns(3)
+    c1.markdown(ui.card("Measured, not judged",
+                        "<p style='margin:0;color:var(--text2);line-height:1.6'>Every verdict is an "
+                        "operational definition over pitch geometry:line gaps, depth, lateral shift, "
+                        "numbers goal-side, pressure, never an opinion about the players.</p>"),
+                unsafe_allow_html=True)
+    c2.markdown(ui.card("Evidence first",
+                        "<p style='margin:0;color:var(--text2);line-height:1.6'>Each structural fault is "
+                        "reported as an event: when it held, for how long, its peak value and the "
+                        "threshold it broke.</p>"),
+                unsafe_allow_html=True)
+    c3.markdown(ui.card("Honest about uncertainty",
+                        "<p style='margin:0;color:var(--text2);line-height:1.6'>Thin tracking coverage "
+                        "returns INCONCLUSIVE instead of a guess, and interpolated positions are always "
+                        "drawn distinctly.</p>"),
+                unsafe_allow_html=True)
+    st.info("Upload a clip in the sidebar to begin.")
+    st.stop()
+
+
+# ------------------------------------------------ conclusion banner
+cls = result["classification"]
+chips = []
+if cls.get("window"):
+    chips.append(ui.chip("critical window",
+                         f"{cls['window']['start_t']}–{cls['window']['end_t']} s"))
+chips.append(ui.chip("tracking coverage", f"{cls['coverage']:.0%}"))
+chips.append(ui.chip("fault events", str(len(cls["faults"]))))
+info = result.get("info")
+if info:
+    chips.append(ui.chip("defending", f"team {info['defending']}"))
+st.markdown(ui.verdict_banner(cls["label"], LABEL_MEANING.get(cls["label"], ""),
+                              cls["reason"], chips), unsafe_allow_html=True)
+
+tab_video, tab_board, tab_summary, tab_coach = st.tabs(
+    ["🎥 Annotated video", "🧭 Tactical board", "📋 Summary & full breakdown", "🎙️ AI coach (future)"])
+
+# ------------------------------------------------ A/B: annotated video + metrics
+with tab_video:
+    col_v, col_m = st.columns([2, 1])
+    with col_v:
+        if not show_video(result.get("annotated_video"),
+                          "Defensive radii, back-line links with gap distances (red once over the "
+                          "threshold), the 5 m pressure circle around the ball, and a live metric "
+                          "HUD. The amber triangle marks the ball."):    
+            st.error("The annotated video is missing from the output directory.")
+    with col_m:
+        s = result["metrics_summary"]
+        st.subheader("Clip metrics")
+        r1c1, r1c2 = st.columns(2)
+        r1c1.metric("Widest back-line gap", fmt(s.get("max_gap_peak"), " m"),
+                    help=METRIC_HELP["max_gap"])
+        r1c2.metric("Avg largest gap", fmt(s.get("max_gap_mean"), " m"))
+        r2c1, r2c2 = st.columns(2)
+        r2c1.metric("Least pressure on ball", fmt(s.get("pressure_dist_peak"), " m"),
+                    help=METRIC_HELP["pressure_dist"])
+        r2c2.metric("Min goal-side defenders",
+                    "-" if s.get("goal_side_min") is None else f"{s['goal_side_min']:.0f}",
+                    help=METRIC_HELP["goal_side"])
+        r3c1, r3c2 = st.columns(2)
+        r3c1.metric("Avg line height", fmt(s.get("line_depth_mean"), " m"),
+                    help="Back line's median distance from its own goal")
+        r3c2.metric("Compactness", fmt(s.get("compactness_mean"), " m"),
+                    help="Mean pairwise distance between defending players")
+        st.caption(f"Measured on {s.get('frames_used', 0)} usable frames.")
+
+# ------------------------------------------------ C: tactical board
+with tab_board:
+    col_b, col_s = st.columns([2, 1])
+    with col_b:
+        if not show_video(result.get("board_video"),
+                          "Top-down, time-accurate board with every computed metric drawn live: "
+                          "back-line links and gaps, defensive radii, pressure circle, line-depth "
+                          "marker and header HUD. The legend band below the pitch decodes every marker."):
+            st.error("The board video is missing from the output directory.")
+    with col_s:
+        st.subheader("Reading the board")
+        if info:
+            st.markdown(
+                f"- Team **{info['defending']}** (green) is defending the goal at x = {info['goal_x']:.0f} m "
+                f"(inferred from the {info['source']}).\n"
+                f"- Team **{info['attacking']}** (white) is attacking.\n"
+                "- The metrics watch the defending team's **back line**: its gaps, depth, lateral "
+                "shift relative to the ball, numbers goal-side, and pressure on the ball."
+            )
+        else:
+            st.warning("The defending team could not be inferred for this clip, so sides are "
+                       "unlabeled and no tactical metrics were computed.")
+
+        frames = result.get("metric_frames") or []
+        if frames:
+            st.subheader("Key series over time")
+            chart = {
+                "t (s)": [m["t"] for m in frames],
+                "widest gap (m)": [m["max_gap"] for m in frames],
+                "ball pressure dist (m)": [m["pressure_dist"] for m in frames],
+                "lateral lag (m)": [m["lateral_lag"] for m in frames],
+            }
+            import pandas as pd
+            df = pd.DataFrame(chart).set_index("t (s)")
+            st.line_chart(df, color=ui.CHART_COLORS)
+            st.caption("Thresholds: gap 15 m · pressure 5 m · lateral lag 8 m (tunable in src/faults.py).")
+
+# ------------------------------------------------ D/E: conclusion, summary, full breakdown
+with tab_summary:
+    st.subheader("Summary")
+    st.markdown(ui.summary_card(result["summary"]), unsafe_allow_html=True)
+
+    with st.expander("Full breakdown; every fault event, metric and threshold", expanded=False):
+        st.markdown("#### Fault events in the critical window")
+        if cls["faults"]:
+            st.table([
+                {"Fault": e["fault"].replace("_", " "),
+                 "When (s)": f"{e['start_t']}–{e['end_t']}",
+                 "Duration (s)": e["duration"],
+                 "Peak": f"{e['peak']:.1f} {e['unit']}" if isinstance(e["peak"], float) else f"{e['peak']} {e['unit']}",
+                 "Threshold": f"{e['threshold']} {e['unit']}",
+                 "What happened": e["description"]}
+                for e in cls["faults"]
+            ])
+        else:
+            st.markdown("_No fault event held long enough in the critical window._")
+
+        st.markdown("#### Fault definitions and thresholds")
+        st.table([
+            {"Fault": n.replace("_", " "),
+             "Threshold": f"{c['value']} {c['unit']}",
+             "Must hold for": f"{c['sustain_s']} s"}
+            for n, c in cls["thresholds"].items()
+        ])
+        st.caption("Labels are operational definitions: they describe measured geometry over the "
+                   "critical window, not the true cause of the goal or the quality of either team.")
+
+        st.markdown("#### Clip-level metrics")
+        st.json(result["metrics_summary"])
+
+        st.markdown("#### Classification record")
+        st.json({k: cls[k] for k in ("label", "reason", "window", "coverage")})
+
+        if result.get("save_dir"):
+            st.caption(f"All intermediate stages (detections, board rows, homographies, results.json) "
+                       f"are saved under `{result['save_dir']}`.")
+
+# ------------------------------------------------ F: AI coach (future, stubbed)
+with tab_coach:
+    st.subheader("AI coach narration")
+    st.markdown(
+        "Planned feature: the tactical findings are sent to an LLM to write a short, natural "
+        "coach-style explanation, which ElevenLabs then narrates as audio. The pipeline below is "
+        "wired end-to-end in `src/coach.py`; only the two external API calls are left to implement."
+    )
+    findings = coach.extract_findings(result)
+    with st.expander("Findings that will be sent to the LLM (live data)"):
+        st.json(findings)
+
+    c1, c2 = st.columns(2)
+    if c1.button("Generate coach script", use_container_width=True):
+        try:
+            script = coach.generate_coach_script(findings)
+            st.session_state.coach_script = script
+        except NotImplementedError as e:
+            st.info(f"🔧 {e}")
+    if c2.button("Narrate with ElevenLabs", use_container_width=True,
+                 disabled="coach_script" not in st.session_state):
+        try:
+            audio = coach.narrate_script(st.session_state.coach_script)
+            st.audio(audio, format="audio/mp3")
+        except NotImplementedError as e:
+            st.info(f"🔧 {e}")
+    st.caption("API keys go in the LLM_API_KEY / ELEVENLABS_API_KEY environment variables; "
+               "the prompt lives in src/coach.py (COACH_PROMPT).")

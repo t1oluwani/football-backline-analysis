@@ -1,10 +1,14 @@
+import os
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+MY_BOTSORT_PATH = os.path.join(REPO_ROOT, "configs", "my_botsort.yaml") 
+
 TRACKER = "botsort.yaml"  
 
-MY_BOTSORT_PATH = "../configs/my_botsort.yaml"
-
 WEIGHTS = {
-    "features": "models/best_football_model.pt",
-    "landmarks": "models/best_landmark_model.pt"
+    "features": os.path.join(REPO_ROOT, "src", "models", "best_football_model.pt"),
+    "landmarks": os.path.join(REPO_ROOT, "src", "models", "best_landmark_model.pt"),
 }
 
 # For try_model.py (experimental script)

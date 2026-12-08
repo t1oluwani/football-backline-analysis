@@ -7,13 +7,6 @@ rerun or skipped on their own.
 Input:  per-box records (frame, track_id, label, conf, xyxy), the video for jersey colors,
         and (for the cleanup steps) x, y pitch positions from homography.py
 Output: the same records with team, filled-in gaps and smoothed positions
-
-Pipeline order:
-    records = detector.to_records(ft_results)
-    records = assign_teams(records, video_path)          # needs the video, before projection
-    records, Hs = to_pitch_coordinates(records, kps)     # homography.py
-    records = interpolate_tracks(records)                # needs x, y, so after projection
-    records = smooth_tracks(records)
 """
 import cv2
 import numpy as np

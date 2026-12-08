@@ -12,7 +12,7 @@ import cv2
 from ultralytics import YOLO
 
 sys.path.append(os.path.abspath("../.."))
-from src import overlay
+from vis import overlay
 from configs.classes import CLASS_LABELS
 from configs.model import MY_BOTSORT_PATH, MODE_ALIASES
 from configs.videos import INPUT_VIDEO_PATH, OUTPUT_DIR, RUNS_DIR

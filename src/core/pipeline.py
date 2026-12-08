@@ -1,21 +1,14 @@
-"""Pipeline glue: runs the stages in order, stops where you ask, saves each stage.
+"""Pipeline: runs the stages in order, stops where you ask, saves each stage.
 
 Features:   raw -> sanitize -> contextualize
 Landmarks:  raw keypoints (smoothing happens on the homography, in the board step)
 Board:      projected -> cleaned -> contextualized
 
-Every stage's output is saved as JSON when save_dir is given, so a later stage can be rerun from
-disk without redoing detection (load_json). Detectors are passed in, so the pipeline never loads
-weights itself and you can reuse one Detector across clips.
-
-Usage:
+Example usage:
     feats = Detector.features()
     lms = Detector.landmarks()
     out = run(in_path, out_dir, feats, lms,
               features_until="contextualize", board_until="contextualized")
-
-    # stop early and look at the raw output only
-    records = run_features(in_path, feats, stop_after="raw", save_dir="data/output/clip1")
 """
 import json
 import os
@@ -23,8 +16,8 @@ import os
 import cv2
 import numpy as np
 
-import board as bd
-import processing as pr
+import vis.board as bd
+import core.processing as pr
 
 FEATURE_STAGES = ["raw", "sanitize", "contextualize"]
 BOARD_STAGES = ["projected", "cleaned", "contextualized"]
@@ -72,6 +65,16 @@ def _stop_index(stages, stop_after):
     return stages.index(stop_after)
 
 
+SAVE_MODES = ("final", "all", "none")
+
+
+def _keep(name, stop_name, save):
+    """Whether to write the stage called name: "final" = only the stage we stop at, "all" = every stage."""
+    if save not in SAVE_MODES:
+        raise ValueError(f"save must be one of {SAVE_MODES}, got '{save}'")
+    return save == "all" or (save == "final" and name == stop_name)
+
+
 # FEATURES STAGES
 def sanitize(records, min_conf=0.0, min_size=2.0):
     """Remove records that are junk before anything interprets them.
@@ -98,11 +101,15 @@ def sanitize(records, min_conf=0.0, min_size=2.0):
             if r["track_id"] is None or r["label"] == BALL_LABEL or best[(r["frame"], r["track_id"])] is r]
 
 
-def run_features(in_path, detector, stop_after="contextualize", save_dir=None):
-    """Features detector -> records, applying stages up to and including stop_after."""
+def run_features(in_path, detector, stop_after="contextualize", save_dir=None, save="final"):
+    """Features detector -> records, applying stages up to and including stop_after.
+
+    save: "final" writes only the stop_after stage's JSON, "all" writes every stage, "none" writes nothing.
+    """
     stop = _stop_index(FEATURE_STAGES, stop_after)
     records = detector.to_records(detector.track(in_path))
-    save_json(records, save_dir, "features_raw")
+    if _keep("raw", stop_after, save):
+        save_json(records, save_dir, "features_raw")
 
     steps = {
         "sanitize": lambda recs: sanitize(recs),
@@ -110,39 +117,56 @@ def run_features(in_path, detector, stop_after="contextualize", save_dir=None):
     }
     for name in FEATURE_STAGES[1:stop + 1]:
         records = steps[name](records)
-        save_json(records, save_dir, f"features_{name}")
+        if _keep(name, stop_after, save):
+            save_json(records, save_dir, f"features_{name}")
     return records
 
 
 # LANDMARKS
-def run_landmarks(in_path, detector, save_dir=None):
+def run_landmarks(in_path, detector, save_dir=None, video_dir=None):
     """Landmark detector -> per-frame keypoints in the original video's pixels.
+
+    save_dir: where to write landmarks_raw.json (None = don't).
+    video_dir: where to write the annotated landmark video (None = don't), via detector.save_annotated.
 
     There is no smoothing stage here on purpose: the camera moves, so smoothing keypoints in pixels
     fights the pan. The board step smooths the homography instead, which is stable.
     """
-    keypoints = detector.to_keypoints(detector.predict(in_path), in_path)
+    results = detector.predict(in_path)
+    keypoints = detector.to_keypoints(results, in_path)
     save_json(keypoints, save_dir, "landmarks_raw")
+    if video_dir is not None:
+        detector.save_annotated(results, in_path, video_dir)
     return keypoints
 
 
 # BOARD STAGES
-def run_board(records, keypoints, fps, stop_after="contextualized", save_dir=None):
-    """Records + keypoints -> board rows in meters. Returns (rows, info, homographies)."""
+def run_board(records, keypoints, fps, stop_after="contextualized", save_dir=None, save="final",
+              save_homographies=False):
+    """Records + keypoints -> board rows in meters. Returns (rows, info, homographies).
+
+    save: "final" writes only the stop_after stage's JSON (plus board_info.json for "contextualized"),
+    "all" writes every stage and the homographies, "none" writes nothing.
+    save_homographies: write homographies.json whatever `save` is (one 3x3 matrix per frame, image px -> meters).
+    """
     stop = _stop_index(BOARD_STAGES, stop_after)
 
     rows, Hs = bd.build_board(records, keypoints, fps)
-    save_json(rows, save_dir, "board_projected")
-    save_json([None if H is None else H.tolist() for H in Hs], save_dir, "homographies")
+    if _keep("projected", stop_after, save):
+        save_json(rows, save_dir, "board_projected")
+    if save == "all" or save_homographies:
+        save_json([None if H is None else H.tolist() for H in Hs], save_dir, "homographies")
     info = None
     if stop >= 1:
         rows = bd.clean_board(rows, fps)
-        save_json(rows, save_dir, "board_cleaned")
+        if _keep("cleaned", stop_after, save):
+            save_json(rows, save_dir, "board_cleaned")
     if stop >= 2:
         info = bd.infer_defending_team(rows, fps)
         rows = bd.apply_sides(rows, info)
-        save_json(rows, save_dir, "board_contextualized")
-        save_json(info, save_dir, "board_info")
+        if _keep("contextualized", stop_after, save):
+            save_json(rows, save_dir, "board_contextualized")
+            save_json(info, save_dir, "board_info")
     return rows, info, Hs
 
 
@@ -159,12 +183,12 @@ def run(in_path, out_dir, features_detector, landmark_detector,
     save_dir = os.path.join(out_dir, stem)
     fps = get_fps(in_path)
 
-    records = run_features(in_path, features_detector, features_until, save_dir)
-    keypoints = run_landmarks(in_path, landmark_detector, save_dir)
-    rows, info, Hs = run_board(records, keypoints, fps, board_until, save_dir)
+    records = run_features(in_path, features_detector, features_until, save_dir, save="all")
+    keypoints = run_landmarks(in_path, landmark_detector, save_dir, video_dir=save_dir)
+    rows, info, Hs = run_board(records, keypoints, fps, board_until, save_dir, save="all")
 
     if layers:
-        import overlay                                    # only needed when drawing the video
+        import vis.overlay as overlay                                    # only needed when drawing the video
         overlay.render_video(in_path, os.path.join(save_dir, "features.mp4"), records, layers,
                              ctx={"homographies": Hs, "info": info})
     if render_board:

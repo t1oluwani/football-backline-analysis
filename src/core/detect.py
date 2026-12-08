@@ -8,7 +8,7 @@ so later steps can be rerun without repeating this step.
 Input:  video clip
 Output: per-frame boxes with track_id and team
 
-Usage:
+Example usage:
     detect_ft = Detector.features()           
     ft_results = detect_ft.track(video_path)
     records = detect_ft.to_records(ft_results)    
@@ -16,10 +16,6 @@ Usage:
     detect_lm = Detector.landmarks()
     lm_results = detect_lm.predict(video_path)
     pitch_points = detect_lm.to_keypoints(lm_results, video_path)
-
-Debug only:
-    save_annotated_video(detect_ft, ft_results, video_path)
-    save_annotated_video(detect_lm, lm_results, video_path)
 """
 import os
 import sys
@@ -32,8 +28,8 @@ sys.path.append(os.path.abspath(".."))
 from configs.classes import CLASS_LABELS
 from configs.model import WEIGHTS, TRACKER
 from configs.videos import DEFAULT_IMGSZ
-from overlay import annotate_landmarks, annotate_features
-from utils import *
+from vis.overlay import annotate_landmarks, annotate_features
+from core.utils import *
 
 KPT_CONF = 0.5
  
@@ -51,12 +47,12 @@ class Detector:
 
     @classmethod
     def features(cls, **overrides):
-        kwargs = {"conf": 0.20, "imgsz": 1280, **overrides}
+        kwargs = {"conf": 0.15, "imgsz": 1280, **overrides}
         return cls("features", **kwargs)
 
     @classmethod
     def landmarks(cls, **overrides):
-        kwargs = {"conf": 0.05, "imgsz": 1280, "max_det": 1, **overrides}
+        kwargs = {"conf": 0.10, "imgsz": 1280, "max_det": 1, **overrides}
         return cls("landmarks", **kwargs)
 
     def _require(self, method, *kinds):
@@ -131,7 +127,7 @@ class Detector:
         orig_w, orig_h, fps = get_video_info(in_path)
 
         os.makedirs(out_dir, exist_ok=True)
-        out_path = create_unique_name(os.path.join(out_dir, f"sanitized_{self.kind}.mp4"))
+        out_path = create_unique_name(os.path.join(out_dir, f"{self.kind}.mp4"))
         print(f"\n Writing sanitized {self.kind} video to: {os.path.abspath(out_path)} \n")
 
         writer = cv2.VideoWriter(out_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (orig_w, orig_h))
