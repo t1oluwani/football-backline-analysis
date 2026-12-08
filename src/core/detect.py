@@ -17,7 +17,7 @@ Example usage:
     ft_results = detect_ft.track(video_path)
     records = detect_ft.to_records(ft_results)
 
-    detect_lm = Detector.landmarks()             
+    detect_lm = Detector.landmarks()              # uses LANDMARK_FRAME_SKIPS; or pass frame_skips=N
     lm_results = detect_lm.predict(video_path)
     pitch_points = detect_lm.to_keypoints(lm_results, video_path)
 """
@@ -36,8 +36,8 @@ from vis.overlay import annotate_landmarks, annotate_features
 from core.utils import *
 
 KPT_CONF = 0.5
-LANDMARK_BATCH = 16        # frames per model call for landmarks (lower if GPU runs out of memory)
-LANDMARK_FRAME_SKIPS = 1   # run landmark detection on every Nth frame (default = 1 = every frame)
+LANDMARK_BATCH = 16       # frames per model call for landmarks (lower if GPU runs out of memory)
+LANDMARK_FRAME_SKIPS = 3   # run landmark detection on every Nth frame (1 = every frame)
 
 
 class Detector:
@@ -117,6 +117,9 @@ class Detector:
         to the model `batch_size` at a time, so GPU and RAM use stay flat no
         matter how long the clip is. (Passing the whole list at once makes
         Ultralytics run it as a single batch, which runs out of GPU memory.)
+
+        `save` is accepted for compatibility but ignored here; use
+        save_annotated() to write the overlay video.
         """
         self._require("predict", "landmarks")
         if frame_skips is not None:
@@ -174,7 +177,13 @@ class Detector:
 
     @staticmethod
     def _interpolate(sparse, keyframes, n_frames):
-        """Fill the frames between detections"""
+        """Fill the frames between detections.
+
+        - Both neighbouring keyframes detected: linear interpolation, but only
+          for points seen (non-zero) at both ends; others stay (0, 0).
+        - Only the earlier keyframe detected (or the tail of the clip): hold it.
+        - Earlier keyframe missing: leave None.
+        """
         out = [None] * n_frames
         for f, kp in zip(keyframes, sparse):
             out[f] = kp
@@ -199,6 +208,20 @@ class Detector:
                 out[f] = kp
         return out
 
+    @staticmethod
+    def _draw_keypoints(frame, kp, color=(0, 255, 0)):
+        """Draw numbered keypoints; (0, 0) means undetected and is skipped."""
+        if kp is None:
+            return frame
+        for idx, (x, y) in enumerate(kp):
+            if x == 0 and y == 0:
+                continue
+            c = (int(x), int(y))
+            cv2.circle(frame, c, 6, color, -1)
+            cv2.putText(frame, str(idx), (c[0] + 8, c[1] - 8),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2, cv2.LINE_AA)
+        return frame
+
     def save_annotated(self, results, in_path, out_dir):
         orig_w, orig_h, fps = get_video_info(in_path)
 
@@ -209,16 +232,15 @@ class Detector:
         writer = cv2.VideoWriter(out_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (orig_w, orig_h))
 
         if self.kind == "landmarks":
-            # reuses the most recent detection (when skipping frames, to match input to output frame count)
+            # draw the interpolated per-frame keypoints (same ones the homography
+            # gets), so the overlay tracks the camera instead of freezing between detections
+            kps = self.to_keypoints(results, in_path)
             cap = cv2.VideoCapture(in_path)
-            f = 0
-            while results:
+            for kp in kps:
                 ok, frame = cap.read()
                 if not ok:
                     break
-                r = results[min(f // self.frame_skips, len(results) - 1)]
-                writer.write(annotate_landmarks(frame, r))
-                f += 1
+                writer.write(self._draw_keypoints(frame, kp))
             cap.release()
         else:
             for r in results:
