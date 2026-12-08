@@ -41,7 +41,7 @@ METRIC_HELP = {
     "goal_side": "Defending outfield players between the ball and their goal",
 }
 
-st.set_page_config(page_title="Backline: Breakdown vs Breakthrough", page_icon="⚽", layout="wide")
+st.set_page_config(page_title="Backline: Breakdown vs Breakthrough", page_icon="", layout="wide")
 ui.inject_css()
 
 
