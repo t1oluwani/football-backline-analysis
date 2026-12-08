@@ -22,10 +22,10 @@ if arg not in MODE_ALIASES:
     raise SystemExit(f"Unknown mode '{arg}'. Use p/pretrained, f/finetuned or l/landmark.")
 MODE = MODE_ALIASES[arg]
 
-PRETRAINED_WEIGHTS = "models/yolo26m.pt"
-FINETUNED_WEIGHTS = "models/best_football_model.pt"
-# LANDMARK_WEIGHTS = "models/yolo26m-pose.pt"
-LANDMARK_WEIGHTS = "models/best_landmark_model.pt"
+PRETRAINED_WEIGHTS = "../models/yolo26m.pt"
+FINETUNED_WEIGHTS = "../models/best_football_model.pt"
+# LANDMARK_WEIGHTS = "../models/yolo26m-pose.pt"
+LANDMARK_WEIGHTS = "../models/best_landmark_model.pt"
 
 CLASS_IDS = {}
 

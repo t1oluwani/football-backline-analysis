@@ -6,6 +6,12 @@ CLASS_LABELS = {
     "referee": "RID"
 }
 
+BALL_LABEL = "BID"        
+GK_LABEL = "GKID"
+GP_LABEL = "GPID"
+PLAYER_LABEL = "PID"
+REFEREE_LABEL = "RID"
+
 LABEL_COLORS = {
     "PID":  (0, 255, 255),    # player      - aqua
     "GKID": (200, 0, 255),    # goalkeeper  - magenta

@@ -13,8 +13,8 @@ import json
 import os
 import sys
 
-_SRC = os.path.dirname(os.path.abspath(__file__))
-_ROOT = os.path.dirname(_SRC)
+_SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_ROOT = os.path.dirname(_SRC)   
 for p in (_SRC, _ROOT):
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -25,10 +25,8 @@ import analysis.metrics as mt
 import vis.overlay as ov
 import core.pipeline as pl
 from configs.model import WEIGHTS
+from configs.classes import BALL_LABEL
 from core.utils import get_video_info, reencode_for_web
-
-BALL_LABEL = "BID"
-
 
 def weights_available():
     """{kind: path} of any missing model weights ({} when everything is in place)."""
@@ -50,6 +48,8 @@ def build_defense_ctx(rows, metric_frames, thresholds=fl.THRESHOLDS, info=None):
     pos = {}   # (frame, track_id) -> (x, y)
     ball = {}  # frame -> (x, y)
     for r in rows:
+        if r.get("x") is None or r.get("y") is None:
+            continue 
         if r["label"] == BALL_LABEL:
             ball[r["frame"]] = (r["x"], r["y"])
         elif r["track_id"] is not None:
@@ -149,7 +149,7 @@ def analyze(video_path, out_dir, progress=None, window_s=fl.CRITICAL_WINDOW_S,
     metrics_summary = mt.summarize(metric_frames)
 
     step("Applying fault rules and labeling…")
-    classification = fl.classify(metric_frames, fps, window_s, thresholds)
+    classification = fl.classify(metric_frames, fps, window_s, thresholds, clip_end_t=(len(keypoints) - 1) / fps)
 
     step("Rendering the annotated video…")
     defense = build_defense_ctx(rows, metric_frames, thresholds, info)

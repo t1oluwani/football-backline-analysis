@@ -1,0 +1,9 @@
+BALL_CONF = 0.30           
+
+BALL_IMGSZ = 640           
+
+BALL_USE_SLICER = True     
+
+BALL_JUMP_FRAC = 0.03
+
+BALL_MAX_MISSED = 15 

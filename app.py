@@ -41,7 +41,7 @@ METRIC_HELP = {
     "goal_side": "Defending outfield players between the ball and their goal",
 }
 
-st.set_page_config(page_title="Backline: Breakdown vs Breakthrough", page_icon="⚽", layout="wide")
+st.set_page_config(page_title="Backline: Breakdown vs Breakthrough", page_icon="", layout="wide")
 ui.inject_css()
 
 
@@ -76,11 +76,25 @@ def run_analysis(video_path):
         status.update(label="Analysis complete", state="complete")
     st.session_state.result = result
 
+def build_glossary(cls):
+    """One entry per fault that was committed (held long enough in the critical window)."""
+    events = {}
+    for e in cls["faults"]:
+        events.setdefault(e["fault"], []).append(e)
+
+    items = []
+    for key, evs in events.items():
+        th = cls["thresholds"].get(key, {})
+        rule = f"Threshold {th.get('value', '?')} {th.get('unit', '')}, must hold {th.get('sustain_s', '?')} s."
+        items.append({"title": key.replace("_", " ").capitalize(),
+                      "definition": rule, "status": "fault",
+                      "evidence": " ".join(e["description"] for e in evs)})
+    return items
 
 # ---------------------------------------------------------------- sidebar: upload & controls
 with st.sidebar:
     st.markdown(ui.brand_block(), unsafe_allow_html=True)
-    st.caption("Upload a 10–20 s tactical-cam clip of the build-up to a goal, ending at the shot.")
+    st.caption("Upload a 10-20 s tactical-cam clip of a build-up to a goal, ending at the shot.")
 
     missing = weights_available()
     if missing:
@@ -110,18 +124,18 @@ if result is None:
     c1, c2, c3 = st.columns(3)
     c1.markdown(ui.card("Measured, not judged",
                         "<p style='margin:0;color:var(--text2);line-height:1.6'>Every verdict is an "
-                        "operational definition over pitch geometry:line gaps, depth, lateral shift, "
-                        "numbers goal-side, pressure, never an opinion about the players.</p>"),
+                        "operational definition over pitch geometry: line gaps, depth, lateral shift, "
+                        "numbers goal-side, pressure, never an opinion on the players.</p>"),
                 unsafe_allow_html=True)
     c2.markdown(ui.card("Evidence first",
                         "<p style='margin:0;color:var(--text2);line-height:1.6'>Each structural fault is "
-                        "reported as an event: when it held, for how long, its peak value and the "
-                        "threshold it broke.</p>"),
+                        "reported as an event: when it held, for how long, its peak value as well as the "
+                        "threshold it broke. Also defines the faults that occurred.</p>"),
                 unsafe_allow_html=True)
     c3.markdown(ui.card("Honest about uncertainty",
-                        "<p style='margin:0;color:var(--text2);line-height:1.6'>Thin tracking coverage "
+                        "<p style='margin:0;color:var(--text2);line-height:1.6'>Tracking coverage "
                         "returns INCONCLUSIVE instead of a guess, and interpolated positions are always "
-                        "drawn distinctly.</p>"),
+                        "drawn distinctly, so you'll know where the system inferred.</p>"),
                 unsafe_allow_html=True)
     st.info("Upload a clip in the sidebar to begin.")
     st.stop()
@@ -150,7 +164,7 @@ with tab_video:
     with col_v:
         if not show_video(result.get("annotated_video"),
                           "Defensive radii, back-line links with gap distances (red once over the "
-                          "threshold), the 5 m pressure circle around the ball, and a live metric "
+                          "threshold), the 10 m pressure circle around the ball, and a live metric "
                           "HUD. The amber triangle marks the ball."):    
             st.error("The annotated video is missing from the output directory.")
     with col_m:
@@ -172,6 +186,13 @@ with tab_video:
         r3c2.metric("Compactness", fmt(s.get("compactness_mean"), " m"),
                     help="Mean pairwise distance between defending players")
         st.caption(f"Measured on {s.get('frames_used', 0)} usable frames.")
+    
+    st.subheader("Committed Faults")
+    glossary = build_glossary(cls)
+    if glossary:
+        st.markdown(ui.fault_glossary(glossary), unsafe_allow_html=True)
+    else:
+        st.caption("No fault held long enough in the critical window.")
 
 # ------------------------------------------------ C: tactical board
 with tab_board:
@@ -186,8 +207,7 @@ with tab_board:
         st.subheader("Reading the board")
         if info:
             st.markdown(
-                f"- Team **{info['defending']}** (green) is defending the goal at x = {info['goal_x']:.0f} m "
-                f"(inferred from the {info['source']}).\n"
+                f"- Team **{info['defending']}** (green) is defending the goal\n"
                 f"- Team **{info['attacking']}** (white) is attacking.\n"
                 "- The metrics watch the defending team's **back line**: its gaps, depth, lateral "
                 "shift relative to the ball, numbers goal-side, and pressure on the ball."
@@ -210,6 +230,13 @@ with tab_board:
             st.line_chart(df, color=ui.CHART_COLORS)
             st.caption("Thresholds: gap 15 m · pressure 5 m · lateral lag 8 m (tunable in src/faults.py).")
 
+    st.subheader("Committed Faults")
+    glossary = build_glossary(cls)
+    if glossary:
+        st.markdown(ui.fault_glossary(glossary), unsafe_allow_html=True)
+    else:
+        st.caption("No fault held long enough in the critical window.")
+        
 # ------------------------------------------------ D/E: conclusion, summary, full breakdown
 with tab_summary:
     st.subheader("Summary")

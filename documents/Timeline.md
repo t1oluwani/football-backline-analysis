@@ -11,8 +11,9 @@
 | 3-4 | Oct 22-Nov 4 | Video to pitch coordinates | `pipeline/video-to-positions` |
 | 4-5 | Oct 29-Nov 11 | Metrics and overlay | `pipeline/metrics-overlay` |
 | 5-6 | Nov 5-18 | Fault rules and labeling | `pipeline/faults-labeling` |
-| 6-7 | Nov 12-25 | Evaluation | `pipeline/evaluation` |
-| 7-8 | Nov 19-Dec 2 | Report and demo | `pipeline/final` |
+| 6-7 | Nov 12-25 | Evaluation | `pipeline/final-touches` |
+| 7-8 | Nov 19-Dec 2 | Report and demo (Rough Draft) | `N/A` |
+| 8-9 | Dec 02-Dec 14 | Final paper and presentation | `N/A` |
 
 ## Milestones (Adjusted)
 
@@ -22,11 +23,9 @@
 | 2 | Oct 26-Nov 18 | Video to pitch coordinates | `pipeline/video-to-positions` |
 | 3 | Oct 17-Nov 23 | Metrics and overlay | `pipeline/metrics-overlay` |
 | 4 | Nov 21-Nov 27 | Fault rules and labeling | `pipeline/faults-labeling` |
-| 5 | Nov 26-Dec 01 | Evaluation | `pipeline/evaluation` |
-| 6 | Nov 30-Dec 04 | Report and demo (Rough Draft) | `pipeline/final` |
+| 5 | Nov 26-Dec 01 | Evaluation | `pipeline/final-touches` |
+| 6 | Nov 30-Dec 04 | Report and demo (Rough Draft) | `N/A` |
 | 7 | Dec 04-Dec 14 | Final paper and presentation | `N/A` |
-
-One PR per milestone, merged to `main` when the milestone's output exists.
 
 ## To-do
 

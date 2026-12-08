@@ -1,8 +1,6 @@
-# defensive-breakdown-detector
+# Football Backline Analysis ⚽
 
 Given a short clip of the build-up to a goal, the system recovers player positions on the pitch, overlays defensive radii and inter-defender lines on the video, and flags whether the goal was a breakthrough goal or the defense showed a structural breakdown (formational and positional faults only; one-on-one defending is excluded).
-
-> **Status:** end-to-end implementation with a Streamlit frontend (master's semester project, Simon Fraser University (CMPT 742)). Evaluation against hand labels is still open.
 
 ## Labels (operational definitions)
 
@@ -26,7 +24,7 @@ These labels describe measured geometry only. They are not claims about the true
 |---|---|
 | [Football Matches Tactical Cam (YouTube playlist)](https://www.youtube.com/playlist?list=PL29faCH1zKViiz6tMwTwvZy43Fgow5RIA) | Tactical-camera views of goals, used as input clips |
 
-Video and large data files are **not** stored in this repo (see `.gitignore`).
+Videos, models and other large data files are **not** stored in this repo (see `.gitignore`).
 
 ## Pipeline
 
@@ -44,9 +42,9 @@ Video and large data files are **not** stored in this repo (see `.gitignore`).
 |---|---|---|
 | Line gap | Gap between adjacent back-line defenders exceeds a threshold | 15 m |
 | Lagging defender | A defender is out of line depth by more than a threshold | 5 m |
-| Delayed shift | Line center lags the ball laterally for over 1 s | 8 m |
+| Delayed shift | Line center lags the ball laterally for over 2 s | 10 m |
 | Numerical deficit | Too few defenders goal-side of the ball | 3 |
-| Unpressured ball | No defender within a radius of the ball for a set time | 5 m, 1.5 s |
+| Unpressured ball | No defender within a radius of the ball for a set time | 10 m, 1.5 s |
 
 Initial values are starting points to be tuned.
 
@@ -54,28 +52,62 @@ Initial values are starting points to be tuned.
 
 ```
 football-backline-analysis/
-├── app.py               # Streamlit frontend (upload → analyze → explore results)
-├── data/                # input/output; not tracked (see Data section)
+├── app.py                        #   Streamlit frontend (orchestrates the upload → analysis → results flow)
+├── data/                         #   Input/output videos and datasets (untracked)
+│   ├── input/                    #   clips (uploads go to input/uploads/)
+│   ├── output/                   #   per-clip results: JSON stages, videos, results.json
+│   ├── dataset_features/         #   features-model training data
+│   ├── dataset_landmarks/        #   pitch-landmark training data
+│   └── dataset_ball/             #   ball-model training data
+│
+├── self_annotate/                # Hand-labelling workspace (raw videos, unannotated frames, hand_annotated/)
+│
 ├── src/
-│   ├── detect.py        # YOLO26 detection + BoT-SORT tracking (both models)
-│   ├── processing.py    # team assignment, gap filling, smoothing
-│   ├── homography.py    # keypoints → homography → pitch meters
-│   ├── board.py         # pitch-space cleanup, defending-team inference, board video
-│   ├── metrics.py       # defensive geometry per frame
-│   ├── faults.py        # fault rules + BREAKDOWN/BREAKTHROUGH classification
-│   ├── overlay.py       # video overlays (tracking + defensive structure)
-│   ├── pipeline.py      # stage runner with per-stage JSON saving
-│   ├── analysis.py      # one-call API: video in → structured results out
-│   ├── coach.py         # AI coach narration (LLM + ElevenLabs stubs, future work)
-│   ├── mock_data.py     # synthetic demo for the frontend (clearly flagged)
-│   ├── models/          # model weights (not tracked; see Setup)
-│   └── run.py           # CLI entry for the pipeline without the frontend
-├── configs/             # model paths, class labels, video paths, tuned BoT-SORT config
-├── notebooks/           # model fine-tuning notebooks (use the *_v2 ones; single CONFIG cell, model switching)
-├── whys and hows.md     # every metric: what, why, how it's computed, how to read it
-├── requirements.txt     # full pinned env (Linux + CUDA)
-├── requirements-core.txt# minimal cross-platform set
-└── README.md
+│   ├── analysis/
+│   │   ├── __init__.py
+│   │   ├── analysis.py           # Video in → structured analysis results (results.json)
+│   │   ├── coach.py              # AI coach narration (LLM + ElevenLabs stubs; future work)
+│   │   ├── faults.py             # Defensive fault rules + BREAKDOWN/BREAKTHROUGH classification
+│   │   └── metrics.py            # Defensive geometry and metrics calculated per frame
+│   │
+│   ├── core/
+│   │   ├── __init__.py
+│   │   ├── ball.py               # Separate ball tracking
+│   │   ├── detect.py             # YOLO26 object detection + BoT-SORT tracking (features and landmarks models)
+│   │   ├── homography.py         # Pitch landmark keypoints → homography → real-world pitch coordinates
+│   │   ├── pipeline.py           # Pipeline stage runner with intermediate JSON saving
+│   │   ├── processing.py         # Team assignment, missing-detection interpolation, and smoothing
+│   │   └── utils.py              # Shared helper functions and utilities
+│   │
+│   ├── models/                   # Fine-tuned weights (untracked; see README for what goes here)
+│   │
+│   ├── test/
+│   │   └── try_model.py          # Experimental model testing and validation
+│   │
+│   ├── vis/
+│   │   ├── __init__.py
+│   │   ├── board.py              # Pitch-space cleanup, defending-team inference, and tactical board video
+│   │   ├── overlay.py            # Video overlays for player tracking and defensive structure
+│   │   └── streamlit_ui.py       # Streamlit design system: CSS tokens and HTML components (banner, cards, glossary)
+│   │
+│   └── run.py                    # Entry point for running the pipeline without the frontend
+│
+├── configs/                      # Centralized configuration
+│   ├── classes.py                #   class labels and overlay colours
+│   ├── model.py                  #   weight paths and tracker config
+│   ├── videos.py                 #   input videos and image size
+│   └── my_botsort.yaml           #   BoT-SORT tracker settings
+│
+├── notebooks/                    # Model training notebooks (features, landmarks, ball)
+├── documents/                    # Project write-ups
+├── LiteratureReview.md           # Features and fault definitions, with sources
+├── Timeline.md
+├── PersonalLog.md
+├── requirements.txt
+├── requirements-core.txt
+├── README.md                     # Project overview, setup instructions, and usage
+├── LICENSE
+└── .gitignore                    # Excludes model weights, data, outputs, and temporary files
 ```
 
 ## Setup

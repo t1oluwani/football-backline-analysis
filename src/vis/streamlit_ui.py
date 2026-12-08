@@ -33,6 +33,12 @@ FONT_STACK = ("'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, "
 
 CHART_COLORS = [PALETTE["green"], PALETTE["amber"], "#60A5FA"]   # series colors for st.line_chart
 
+FAULT_STATUS = {         # glossary status -> (badge text, accent)
+    "fault":   ("Occurred",      PALETTE["red"]),
+    "clear":   ("Not triggered", PALETTE["green"]),
+    "unknown": ("Not assessed",  PALETTE["amber"]),
+}
+
 _CSS = f"""
 <style>
 :root {{
@@ -350,6 +356,28 @@ div[data-baseweb="popover"] > div, div[data-baseweb="tooltip"] {{
   font-size: 0.8rem; color: var(--text2); font-weight: 600;
 }}
 .fb-steps .step b {{ color: var(--green); margin-right: 6px; }}
+
+/* ---------- fault glossary ---------- */
+.fb-glossary {{ display: grid; gap: 10px; margin-bottom: 0.8rem; }}
+.fb-fault {{
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent, var(--muted));
+  border-radius: var(--radius);
+  padding: 0.8rem 1.1rem;
+}}
+.fb-fault .head {{ display: flex; justify-content: space-between; align-items: center; gap: 12px; }}
+.fb-fault .name {{ font-weight: 700; }}
+.fb-fault .def {{ color: var(--text2); margin-top: 0.3rem; line-height: 1.5; font-size: 0.9rem; }}
+.fb-fault .evidence {{ color: var(--text); margin-top: 0.4rem; font-size: 0.85rem; font-weight: 600; }}
+.fb-badge {{
+  color: var(--accent, var(--muted));
+  border: 1px solid var(--accent, var(--muted));
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  white-space: nowrap;
+}}
 </style>
 """
 
@@ -393,6 +421,22 @@ def summary_card(lines):
     items = "".join(f"<li>{_esc(l)}</li>" for l in lines)
     return card("Key observations", f"<ul>{items}</ul>")
 
+def fault_glossary(items):
+    """One card per fault: what it means, and whether it happened in this clip.
+
+    items: [{"title", "definition", "status": "fault" | "clear" | "unknown", "evidence"}]
+    """
+    cards = []
+    for it in items:
+        badge, accent = FAULT_STATUS[it["status"]]
+        cards.append(
+            f'<div class="fb-fault" style="--accent: {accent};">'
+            f'<div class="head"><span class="name">{_esc(it["title"])}</span>'
+            f'<span class="fb-badge">{badge}</span></div>'
+            f'<div class="def">{_esc(it["definition"])}</div>'
+            f'<div class="evidence">{_esc(it["evidence"])}</div></div>')
+    return f'<div class="fb-glossary">{"".join(cards)}</div>'
+
 
 def brand_block():
     """Sidebar brand header."""
@@ -411,15 +455,15 @@ def hero():
     return """
 <div class="fb-hero">
   <h1>Diagnosing goals: <span class="accent">Breakdown</span> vs <span class="accent">Breakthrough</span></h1>
-  <p>Upload a short tactical-cam clip of the build-up to a goal. The system recovers every player's
+  <p>Upload a short tactical-cam clip of the build-up to a goal. The system analyzes every player's
   position on the pitch, overlays defensive radii and inter-defender lines on the footage, and rules
   on whether the defense lost its structure, formational and positional faults only, measured in
   meters, with the evidence shown for every call.</p>
   <div class="fb-steps">
-    <div class="step"><b>01</b> Upload clip</div>
-    <div class="step"><b>02</b> Annotated video</div>
-    <div class="step"><b>03</b> Tactical board</div>
-    <div class="step"><b>04</b> Verdict &amp; evidence</div>
-    <div class="step"><b>05</b> Coach narration</div>
+    <div class="step"><b>01</b> Upload Clip</div>
+    <div class="step"><b>02</b> Annotated Video</div>
+    <div class="step"><b>03</b> Tactical Board</div>
+    <div class="step"><b>04</b> Verdict &amp; Evidence</div>
+    <div class="step"><b>05</b> Coach Narration</div>
   </div>
 </div>"""

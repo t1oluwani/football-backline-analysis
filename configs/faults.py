@@ -1,0 +1,17 @@
+LINE_GAP_THRESH = 14.0
+LAGGING_DEFENDER_THRESH = 5.0
+DELAYED_SHIFT_THRESH = 10.0
+NUMERICAL_DEFICIT_THRESH = 3
+UNPRESSURED_BALL_THRESH = 7.0
+
+CRITICAL_END_OFFSET_S = 1.0  # the window stops this many seconds before the clip ends
+CRITICAL_WINDOW_S = 4.0      # final T seconds before the shot (whole clip when it's shorter); visuals always cover the full video — only the verdict uses this
+MIN_COVERAGE = 0.4           # below this fraction of usable frames in the window -> INCONCLUSIVE
+
+FAULT_DESCRIPTIONS = {
+    "line_gap": "Gap between adjacent back-line defenders exceeded {thr}{unit} (peak {peak:.1f}{unit}).",
+    "lagging_defender": "A defender dropped more than {thr}{unit} out of the back line's depth (peak {peak:.1f}{unit}).",
+    "delayed_shift": "The line's center lagged the ball laterally by more than {thr}{unit} for over {sustain}s (peak {peak:.1f}{unit}).",
+    "numerical_deficit": "Fewer than {thr} defenders were goal-side of the ball (low of {peak:.0f}).",
+    "unpressured_ball": "No defender came within {thr}{unit} of the ball for {sustain}s+ (peak distance {peak:.1f}{unit}).",
+}
