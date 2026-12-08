@@ -36,7 +36,7 @@ One PR per milestone, merged to `main` when the milestone's output exists.
 - [x] 5-10 goal clips chosen
 - [x] Literature review notes
 
-**Video to positions** [Current]
+**Video to positions** [Completed]
 - [x] Object detection 
   - [x] Player and Ball
   - [x] Pitch Landmarks
@@ -47,26 +47,26 @@ One PR per milestone, merged to `main` when the milestone's output exists.
 - [x] Homography
 - [x] *Output: one clip as `frame, id, team, x, y`*
 
-**Metrics and overlay**
+**Metrics and overlay** [Completed]
 - [x] Defensive radius and line metrics
 - [x] Overlay on video
 - [x] Concurrent Tactical Board play by play
 - [x] *Output: one annotated clip (main demo visual)*
 
-**Faults and labeling** [Goal]
+**Faults and labeling** [Completed]
 - [x] Fault rules and labels
   - [x] Tweak Definitions (particularly defender players vs players defending)
 - [x] Hand-label real-time validation set
 - [x] End-to-end run on all clips
 - [x] *Output: label and triggering faults per clip*
 
-**Evaluation**
+**Evaluation** [Completed]
 - [x] Agreement with manual labeling
 - [x] Threshold sensitivity
 - [x] Perceivable error
 - [x] *Output: results table*
 
-**Final**
-- [ ] Error analysis
+**Final** [Completed]
+- [x] Finishing Touches
 - [x] README and demo assets
-- [ ] Report and slides
+- [x] Report and slides
