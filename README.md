@@ -42,9 +42,9 @@ Videos, models and other large data files are **not** stored in this repo (see `
 |---|---|---|
 | Line gap | Gap between adjacent back-line defenders exceeds a threshold | 15 m |
 | Lagging defender | A defender is out of line depth by more than a threshold | 5 m |
-| Delayed shift | Line center lags the ball laterally for over 1 s | 8 m |
+| Delayed shift | Line center lags the ball laterally for over 2 s | 10 m |
 | Numerical deficit | Too few defenders goal-side of the ball | 3 |
-| Unpressured ball | No defender within a radius of the ball for a set time | 5 m, 1.5 s |
+| Unpressured ball | No defender within a radius of the ball for a set time | 10 m, 1.5 s |
 
 Initial values are starting points to be tuned.
 

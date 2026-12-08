@@ -455,15 +455,15 @@ def hero():
     return """
 <div class="fb-hero">
   <h1>Diagnosing goals: <span class="accent">Breakdown</span> vs <span class="accent">Breakthrough</span></h1>
-  <p>Upload a short tactical-cam clip of the build-up to a goal. The system recovers every player's
+  <p>Upload a short tactical-cam clip of the build-up to a goal. The system analyzes every player's
   position on the pitch, overlays defensive radii and inter-defender lines on the footage, and rules
   on whether the defense lost its structure, formational and positional faults only, measured in
   meters, with the evidence shown for every call.</p>
   <div class="fb-steps">
-    <div class="step"><b>01</b> Upload clip</div>
-    <div class="step"><b>02</b> Annotated video</div>
-    <div class="step"><b>03</b> Tactical board</div>
-    <div class="step"><b>04</b> Verdict &amp; evidence</div>
-    <div class="step"><b>05</b> Coach narration</div>
+    <div class="step"><b>01</b> Upload Clip</div>
+    <div class="step"><b>02</b> Annotated Video</div>
+    <div class="step"><b>03</b> Tactical Board</div>
+    <div class="step"><b>04</b> Verdict &amp; Evidence</div>
+    <div class="step"><b>05</b> Coach Narration</div>
   </div>
 </div>"""

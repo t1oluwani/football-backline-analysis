@@ -13,8 +13,8 @@ import json
 import os
 import sys
 
-_SRC = os.path.dirname(os.path.abspath(__file__))
-_ROOT = os.path.dirname(_SRC)
+_SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_ROOT = os.path.dirname(_SRC)   
 for p in (_SRC, _ROOT):
     if p not in sys.path:
         sys.path.insert(0, p)

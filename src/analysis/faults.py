@@ -12,17 +12,26 @@ Output: classify() -> {"label", "faults": [events], "window", "coverage", ...}
 """
 import numpy as np
 
-# THRESHOLDS (initial values from the README; all tunable)
-THRESHOLDS = {
-    "line_gap":          {"value": 15.0, "unit": "m",  "sustain_s": 0.2},
-    "lagging_defender":  {"value": 5.0,  "unit": "m",  "sustain_s": 0.2},
-    "delayed_shift":     {"value": 8.0,  "unit": "m",  "sustain_s": 1.0},
-    "numerical_deficit": {"value": 3,    "unit": "defenders", "sustain_s": 0.2},
-    "unpressured_ball":  {"value": 10.0,  "unit": "m",  "sustain_s": 1.5},
-}
+from configs.faults import  (
+    CRITICAL_END_OFFSET_S,
+    CRITICAL_WINDOW_S, 
+    MIN_COVERAGE, 
+    FAULT_DESCRIPTIONS, 
+    
+    LINE_GAP_THRESH, 
+    LAGGING_DEFENDER_THRESH, 
+    DELAYED_SHIFT_THRESH, 
+    NUMERICAL_DEFICIT_THRESH, 
+    UNPRESSURED_BALL_THRESH
+)
 
-CRITICAL_WINDOW_S = 5.0    # final T seconds before the shot (whole clip when it's shorter); visuals always cover the full video — only the verdict uses this
-MIN_COVERAGE = 0.4         # below this fraction of usable frames in the window -> INCONCLUSIVE
+THRESHOLDS = {
+    "line_gap":          {"value": LINE_GAP_THRESH, "unit": "m",  "sustain_s": 0.25},
+    "lagging_defender":  {"value": LAGGING_DEFENDER_THRESH,  "unit": "m",  "sustain_s": 0.5},
+    "delayed_shift":     {"value": DELAYED_SHIFT_THRESH,  "unit": "m",  "sustain_s": 1.0},
+    "numerical_deficit": {"value": NUMERICAL_DEFICIT_THRESH,    "unit": "defenders", "sustain_s": 0.5},
+    "unpressured_ball":  {"value": UNPRESSURED_BALL_THRESH,  "unit": "m",  "sustain_s": 1.25},
+}
 
 FAULT_DESCRIPTIONS = {
     "line_gap": "Gap between adjacent back-line defenders exceeded {thr}{unit} (peak {peak:.1f}{unit}).",
@@ -91,7 +100,7 @@ def detect_fault(name, metric_frames, thresholds=THRESHOLDS):
     return events
 
 
-def classify(metric_frames, fps, window_s=CRITICAL_WINDOW_S, thresholds=THRESHOLDS):
+def classify(metric_frames, fps, window_s=CRITICAL_WINDOW_S, thresholds=THRESHOLDS, end_offset_s=CRITICAL_END_OFFSET_S):
     """Label the clip from its metrics. Returns the full classification record.
 
     Only faults inside the critical window count toward the label: the final window_s
@@ -107,10 +116,16 @@ def classify(metric_frames, fps, window_s=CRITICAL_WINDOW_S, thresholds=THRESHOL
                 "thresholds": thresholds,
                 "reason": "No frames had enough tracked defenders to measure the defense."}
 
-    end_t = metric_frames[-1]["t"]
-    start_t = max(0.0, end_t - window_s)
-    window = [m for m in metric_frames if m["t"] >= start_t]
-    span = end_t - start_t          # the window actually used: window_s, or the whole clip if shorter
+    clip_end = metric_frames[-1]["t"]
+    end_t = max(0.0, clip_end - end_offset_s)     # window end: the clip's end minus the offset
+    start_t = max(0.0, end_t - window_s)          # window start: window_s earlier, or the clip start
+    window = [m for m in metric_frames if start_t <= m["t"] <= end_t]
+    span = end_t - start_t                        # the window actually used
+
+    if span <= 0 or not window:
+        return {"label": "INCONCLUSIVE", "faults": [], "window": None, "coverage": 0.0,
+                "thresholds": thresholds,
+                "reason": "The clip is too short to leave a critical window before its end."}
 
     expected = max(1, int(round(span * fps)) + 1)
     coverage = min(1.0, len(window) / expected)
@@ -127,19 +142,21 @@ def classify(metric_frames, fps, window_s=CRITICAL_WINDOW_S, thresholds=THRESHOL
     elif events:
         label = "BREAKDOWN"
         names = sorted({e["fault"].replace("_", " ") for e in events})
-        reason = (f"{len(events)} structural fault event(s) held in the final {span:.0f}s "
-                  f"before the shot: {', '.join(names)}.")
+        reason = (f"{len(events)} structural fault event(s) held between {start_t:.0f}s and "
+                  f"{end_t:.0f}s of the clip: {', '.join(names)}.")
     else:
         label = "BREAKTHROUGH"
-        reason = (f"No structural fault was detected in the final {span:.0f}s: the goal was "
-                  "scored against a defense that held its shape (by these geometric definitions).")
+        reason = (f"No structural fault was detected between {start_t:.0f}s and {end_t:.0f}s: "
+                  "the goal was scored against a defense that held its shape "
+                  "(by these geometric definitions).")
 
     return {
         "label": label,
         "reason": reason,
         "faults": events,
         "window": {"start_t": round(start_t, 2), "end_t": round(end_t, 2),
-                   "seconds": round(span, 2), "requested_seconds": window_s},
+                   "seconds": round(span, 2), "requested_seconds": window_s,
+                   "end_offset_s": end_offset_s},
         "coverage": round(coverage, 3),
         "thresholds": thresholds,
     }
