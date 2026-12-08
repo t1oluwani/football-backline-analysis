@@ -12,17 +12,10 @@ import cv2
 import numpy as np
 
 import core.homography as hg
-import configs.classes as cl
+from configs.pitch import PITCH_LENGTH, PITCH_WIDTH
+from configs.classes import BALL_LABEL, GK_LABEL, PLAYER_LABEL, REFEREE_LABEL
 
 # CONFIG
-PITCH_LENGTH = 105.0
-PITCH_WIDTH = 68.0
-
-PLAYER_LABEL = cl.CLASS_LABELS["player"]     
-GK_LABEL = cl.CLASS_LABELS["goalkeeper"]
-BALL_LABEL = cl.CLASS_LABELS["ball"]
-REFEREE_LABEL = cl.CLASS_LABELS["referee"]
-
 PLAYER_MAX_SPEED = 12.0    # m/s: faster than this between detections is a tracking/projection error
 BALL_MAX_SPEED = 40.0
 PITCH_MARGIN = 10.0        # m: positions further outside the pitch than this are dropped

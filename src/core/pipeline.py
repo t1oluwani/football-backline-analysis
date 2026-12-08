@@ -18,12 +18,10 @@ import numpy as np
 
 import vis.board as bd
 import core.processing as pr
+from configs.classes import BALL_LABEL
 
 FEATURE_STAGES = ["raw", "sanitize", "contextualize"]
 BOARD_STAGES = ["projected", "cleaned", "contextualized"]
-
-BALL_LABEL = "BID"      # must match configs.classes.CLASS_LABELS
-
 
 # HELPERS
 def get_fps(video_path):
@@ -108,6 +106,9 @@ def run_features(in_path, detector, stop_after="contextualize", save_dir=None, s
     """
     stop = _stop_index(FEATURE_STAGES, stop_after)
     records = detector.to_records(detector.track(in_path))
+    if detector.separate_ball:
+        records += detector.track_ball(in_path)
+    records.sort(key=lambda r: r["frame"])     
     if _keep("raw", stop_after, save):
         save_json(records, save_dir, "features_raw")
 

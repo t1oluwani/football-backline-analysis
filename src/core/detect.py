@@ -5,6 +5,11 @@ a consistent ID per player across frames, and clusters jersey colors to assign
 each player to a team. Saves a table of per-frame boxes with track ID and team
 so later steps can be rerun without repeating this step.
 
+The ball is handled separately from the players: BoT-SORT is a poor fit for a
+tiny, fast, single object, so track_ball() runs sliced (tiled) inference and a
+single-ball tracker that gates on plausible speed. Its records use the same
+format as to_records(), so concatenate the two.
+
 Pitch landmarks are detected on every Nth frame only (default 3) and linearly
 interpolated for the frames in between, so the output is still one entry per
 frame and the homography step downstream doesn't need to change.
@@ -16,6 +21,8 @@ Example usage:
     detect_ft = Detector.features()
     ft_results = detect_ft.track(video_path)
     records = detect_ft.to_records(ft_results)
+    records += detect_ft.track_ball(video_path)       # ball, tracked separately
+    records.sort(key=lambda r: r["frame"])
 
     detect_lm = Detector.landmarks()              # uses LANDMARK_FRAME_SKIPS; or pass frame_skips=N
     lm_results = detect_lm.predict(video_path)
@@ -23,20 +30,24 @@ Example usage:
 """
 import os
 import sys
+from collections import deque
 
 import cv2
 import numpy as np
+import supervision as sv
 from ultralytics import YOLO
 
 sys.path.append(os.path.abspath(".."))
-from configs.classes import CLASS_LABELS
+from configs.classes import BALL_LABEL, CLASS_LABELS
 from configs.model import WEIGHTS, TRACKER, KPT_CONF
 from configs.videos import DEFAULT_IMGSZ, LANDMARK_BATCH, LANDMARK_FRAME_SKIPS
-from vis.overlay import annotate_landmarks, annotate_features
+from configs.ball import BALL_CONF, BALL_IMGSZ, BALL_JUMP_FRAC, BALL_MAX_MISSED, BALL_USE_SLICER
+from vis.overlay import annotate_features
+from core.ball import BallTracker
 from core.utils import *
 
 class Detector:
-    def __init__(self, kind, frame_skips=1, **predict_kwargs):
+    def __init__(self, kind, frame_skips=1, separate_ball=True, **predict_kwargs):
         if frame_skips < 1:
             raise ValueError("frame_skips must be >= 1")
         self.kind = kind
@@ -51,8 +62,15 @@ class Detector:
 
         if kind == "landmarks":
             self.class_ids = {}  # keypoints, not classes
+            self.ball_ids = []
+            self.separate_ball = False
         else:
             self.class_ids = map_class_ids(self.model, CLASS_LABELS)
+            self.ball_ids = [c for c, label in self.class_ids.items() if label == BALL_LABEL]
+            if separate_ball and not self.ball_ids:
+                print(f"[Detector] no class labelled '{BALL_LABEL}'; ball tracking left to BoT-SORT")
+            # when True, track() leaves the ball out and track_ball() handles it
+            self.separate_ball = separate_ball and bool(self.ball_ids)
 
     @classmethod
     def features(cls, **overrides):
@@ -68,16 +86,17 @@ class Detector:
         if self.kind not in kinds:
             raise TypeError(f"{method}() is for Detector.{'/'.join(kinds)}(), not Detector.{self.kind}()")
 
-    # GET TRACKED OBJECTS (players, referees, ball, etc.)
+    # GET TRACKED OBJECTS (players, referees, goalkeepers, etc.)
     def track(self, video_path, save=False):
         self._require("track", "features")
         self.model.predictor = None
+        classes = [c for c in self.class_ids if not (self.separate_ball and c in self.ball_ids)]
         return self.model.track(
             source=video_path,
             project=get_runs_dir() if save else None,
             name=self.kind,
             save=save,
-            classes=list(self.class_ids),
+            classes=classes,
             tracker=self.tracker,
             persist=True,
             **self.kwargs,
@@ -99,6 +118,55 @@ class Detector:
                     "conf": conf,
                     "xyxy": xyxy,
                 })
+        return records
+
+    # GET THE BALL (sliced detection + single-ball tracker)
+    def _detect_ball(self, img):
+        """Ball-only detection on one image (a tile or a full frame)."""
+        result = self.model.predict(
+            img, classes=self.ball_ids, conf=BALL_CONF, imgsz=BALL_IMGSZ, verbose=False
+        )[0]
+        return sv.Detections.from_ultralytics(result)
+
+    def track_ball(self, video_path):
+        """Return ball records (same format as to_records), at most one per frame.
+
+        track_id is None, like any untracked detection in to_records().
+        """
+        self._require("track_ball", "features")
+        if not self.ball_ids:
+            raise RuntimeError(f"No class labelled '{BALL_LABEL}' in the features model")
+
+        # model.track() leaves tracking hooks on the predictor; reset so predict() is plain detection
+        self.model.predictor = None
+
+        w, h, _ = get_video_info(video_path)
+        tracker = BallTracker(max_jump=BALL_JUMP_FRAC * w, max_missed=BALL_MAX_MISSED)
+        slicer = None
+        if BALL_USE_SLICER:
+            slicer = sv.InferenceSlicer(
+                callback=self._detect_ball,
+                slice_wh=(w // 2 + 100, h // 2 + 100),   # 2x2 tiles with overlap
+                overlap_wh=(100, 100),
+                overlap_filter=sv.OverlapFilter.NON_MAX_SUPPRESSION,
+                iou_threshold=0.1,
+            )
+
+        label = self.class_ids[self.ball_ids[0]]
+        records = []
+        for frame_idx, frame in enumerate(sv.get_video_frames_generator(video_path)):
+            dets = slicer(frame) if slicer else self._detect_ball(frame)
+            dets = tracker.update(dets)
+            if len(dets):
+                records.append({
+                    "frame": frame_idx,
+                    "track_id": None,
+                    "label": label,
+                    "conf": float(dets.confidence[0]),
+                    "xyxy": dets.xyxy[0].tolist(),
+                })
+
+        self.model.predictor = None
         return records
 
     # GET PITCH LANDMARKS

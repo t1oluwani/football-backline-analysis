@@ -12,16 +12,11 @@ Output: one metrics dict per frame (see frame_metrics) via compute_metrics
 """
 import numpy as np
 
-PITCH_LENGTH = 105.0   # must match board.py
-PITCH_WIDTH = 68.0
-
-PLAYER_LABEL = "PID"
-GK_LABEL = "GKID"
-BALL_LABEL = "BID"
+from configs.pitch import PITCH_LENGTH, PITCH_WIDTH
+from configs.classes import BALL_LABEL, GK_LABEL, PLAYER_LABEL
 
 BACKLINE_BAND = 6.0    # m: defenders within this depth of the deepest outfield defender form the back line
 MIN_BACKLINE = 2       # need at least this many defenders to talk about a line
-
 
 def _depth(x, goal_x):
     """Distance from the defended goal line along the pitch (0 = on the goal line)."""

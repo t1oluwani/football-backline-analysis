@@ -25,10 +25,8 @@ import analysis.metrics as mt
 import vis.overlay as ov
 import core.pipeline as pl
 from configs.model import WEIGHTS
+from configs.classes import BALL_LABEL
 from core.utils import get_video_info, reencode_for_web
-
-BALL_LABEL = "BID"
-
 
 def weights_available():
     """{kind: path} of any missing model weights ({} when everything is in place)."""
@@ -50,6 +48,8 @@ def build_defense_ctx(rows, metric_frames, thresholds=fl.THRESHOLDS, info=None):
     pos = {}   # (frame, track_id) -> (x, y)
     ball = {}  # frame -> (x, y)
     for r in rows:
+        if r.get("x") is None or r.get("y") is None:
+            continue 
         if r["label"] == BALL_LABEL:
             ball[r["frame"]] = (r["x"], r["y"])
         elif r["track_id"] is not None:

@@ -2,6 +2,8 @@
 data/input/*
 data/output/*
 
+data/dataset_ball/*
+!data/dataset_ball/.gitkeep
 data/dataset_features/*
 !data/dataset_features/.gitkeep
 data/dataset_landmarks/*
@@ -67,3 +69,4 @@ models/
 
 # Misc
 PersonalNotes.md
+data/dataset_ball_tbd/*
