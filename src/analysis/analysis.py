@@ -149,7 +149,7 @@ def analyze(video_path, out_dir, progress=None, window_s=fl.CRITICAL_WINDOW_S,
     metrics_summary = mt.summarize(metric_frames)
 
     step("Applying fault rules and labeling…")
-    classification = fl.classify(metric_frames, fps, window_s, thresholds)
+    classification = fl.classify(metric_frames, fps, window_s, thresholds, clip_end_t=(len(keypoints) - 1) / fps)
 
     step("Rendering the annotated video…")
     defense = build_defense_ctx(rows, metric_frames, thresholds, info)

@@ -27,8 +27,8 @@ from configs.faults import  (
 
 THRESHOLDS = {
     "line_gap":          {"value": LINE_GAP_THRESH, "unit": "m",  "sustain_s": 0.25},
-    "lagging_defender":  {"value": LAGGING_DEFENDER_THRESH,  "unit": "m",  "sustain_s": 0.5},
-    "delayed_shift":     {"value": DELAYED_SHIFT_THRESH,  "unit": "m",  "sustain_s": 1.0},
+    "lagging_defender":  {"value": LAGGING_DEFENDER_THRESH,  "unit": "m",  "sustain_s": 0.75},
+    "delayed_shift":     {"value": DELAYED_SHIFT_THRESH,  "unit": "m",  "sustain_s": 2.25},
     "numerical_deficit": {"value": NUMERICAL_DEFICIT_THRESH,    "unit": "defenders", "sustain_s": 0.5},
     "unpressured_ball":  {"value": UNPRESSURED_BALL_THRESH,  "unit": "m",  "sustain_s": 1.25},
 }
@@ -100,7 +100,7 @@ def detect_fault(name, metric_frames, thresholds=THRESHOLDS):
     return events
 
 
-def classify(metric_frames, fps, window_s=CRITICAL_WINDOW_S, thresholds=THRESHOLDS, end_offset_s=CRITICAL_END_OFFSET_S):
+def classify(metric_frames, fps, window_s=CRITICAL_WINDOW_S, thresholds=THRESHOLDS, end_offset_s=CRITICAL_END_OFFSET_S, clip_end_t=None):
     """Label the clip from its metrics. Returns the full classification record.
 
     Only faults inside the critical window count toward the label: the final window_s
@@ -116,7 +116,7 @@ def classify(metric_frames, fps, window_s=CRITICAL_WINDOW_S, thresholds=THRESHOL
                 "thresholds": thresholds,
                 "reason": "No frames had enough tracked defenders to measure the defense."}
 
-    clip_end = metric_frames[-1]["t"]
+    clip_end = clip_end_t if clip_end_t is not None else metric_frames[-1]["t"]
     end_t = max(0.0, clip_end - end_offset_s)     # window end: the clip's end minus the offset
     start_t = max(0.0, end_t - window_s)          # window start: window_s earlier, or the clip start
     window = [m for m in metric_frames if start_t <= m["t"] <= end_t]

@@ -52,25 +52,34 @@ Initial values are starting points to be tuned.
 
 ```
 football-backline-analysis/
-├── app.py                       # Streamlit frontend
-├── data/                        # Input/output videos (untracked)
+├── app.py                        #   Streamlit frontend (orchestrates the upload → analysis → results flow)
+├── data/                         #   Input/output videos and datasets (untracked)
+│   ├── input/                    #   clips (uploads go to input/uploads/)
+│   ├── output/                   #   per-clip results: JSON stages, videos, results.json
+│   ├── dataset_features/         #   features-model training data
+│   ├── dataset_landmarks/        #   pitch-landmark training data
+│   └── dataset_ball/             #   ball-model training data
+│
+├── self_annotate/                # Hand-labelling workspace (raw videos, unannotated frames, hand_annotated/)
 │
 ├── src/
 │   ├── analysis/
 │   │   ├── __init__.py
-│   │   ├── analysis.py           # Video input → structured analysis results
+│   │   ├── analysis.py           # Video in → structured analysis results (results.json)
 │   │   ├── coach.py              # AI coach narration (LLM + ElevenLabs stubs; future work)
 │   │   ├── faults.py             # Defensive fault rules + BREAKDOWN/BREAKTHROUGH classification
 │   │   └── metrics.py            # Defensive geometry and metrics calculated per frame
 │   │
 │   ├── core/
 │   │   ├── __init__.py
-│   │   ├── ball.py               # Seperate ball tracking 
-│   │   ├── detect.py             # YOLO26 object detection + BoT-SORT tracking (both models)
+│   │   ├── ball.py               # Separate ball tracking
+│   │   ├── detect.py             # YOLO26 object detection + BoT-SORT tracking (features and landmarks models)
 │   │   ├── homography.py         # Pitch landmark keypoints → homography → real-world pitch coordinates
 │   │   ├── pipeline.py           # Pipeline stage runner with intermediate JSON saving
-│   │   ├── processing.py         # Team assignment, missing detection interpolation, and smoothing
+│   │   ├── processing.py         # Team assignment, missing-detection interpolation, and smoothing
 │   │   └── utils.py              # Shared helper functions and utilities
+│   │
+│   ├── models/                   # Fine-tuned weights (untracked; see README for what goes here)
 │   │
 │   ├── test/
 │   │   └── try_model.py          # Experimental model testing and validation
@@ -79,19 +88,25 @@ football-backline-analysis/
 │   │   ├── __init__.py
 │   │   ├── board.py              # Pitch-space cleanup, defending-team inference, and tactical board video
 │   │   ├── overlay.py            # Video overlays for player tracking and defensive structure
-│   │   └── streamlit_ui.py       # Streamlit interface components and result exploration
+│   │   └── streamlit_ui.py       # Streamlit design system: CSS tokens and HTML components (banner, cards, glossary)
 │   │
 │   └── run.py                    # Entry point for running the pipeline without the frontend
 │
-├── configs/                      # Centralized configuration files
-│   └── ...             
+├── configs/                      # Centralized configuration
+│   ├── classes.py                #   class labels and overlay colours
+│   ├── model.py                  #   weight paths and tracker config
+│   ├── videos.py                 #   input videos and image size
+│   └── my_botsort.yaml           #   BoT-SORT tracker settings
 │
-├── notebooks/                    # Model training, experimentation, and fine-tuning notebooks
-│   └── ...                       
-│
-├── requirements.txt              
-├── requirements-core.txt         
+├── notebooks/                    # Model training notebooks (features, landmarks, ball)
+├── documents/                    # Project write-ups
+├── LiteratureReview.md           # Features and fault definitions, with sources
+├── Timeline.md
+├── PersonalLog.md
+├── requirements.txt
+├── requirements-core.txt
 ├── README.md                     # Project overview, setup instructions, and usage
+├── LICENSE
 └── .gitignore                    # Excludes model weights, data, outputs, and temporary files
 ```
 
