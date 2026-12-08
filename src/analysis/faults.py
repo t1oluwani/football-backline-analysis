@@ -18,7 +18,7 @@ THRESHOLDS = {
     "lagging_defender":  {"value": 5.0,  "unit": "m",  "sustain_s": 0.2},
     "delayed_shift":     {"value": 8.0,  "unit": "m",  "sustain_s": 1.0},
     "numerical_deficit": {"value": 3,    "unit": "defenders", "sustain_s": 0.2},
-    "unpressured_ball":  {"value": 5.0,  "unit": "m",  "sustain_s": 1.5},
+    "unpressured_ball":  {"value": 10.0,  "unit": "m",  "sustain_s": 1.5},
 }
 
 CRITICAL_WINDOW_S = 5.0    # final T seconds before the shot (whole clip when it's shorter); visuals always cover the full video — only the verdict uses this

@@ -65,6 +65,7 @@ football-backline-analysis/
 │   │
 │   ├── core/
 │   │   ├── __init__.py
+│   │   ├── ball.py               # Seperate ball tracking 
 │   │   ├── detect.py             # YOLO26 object detection + BoT-SORT tracking (both models)
 │   │   ├── homography.py         # Pitch landmark keypoints → homography → real-world pitch coordinates
 │   │   ├── pipeline.py           # Pipeline stage runner with intermediate JSON saving
@@ -83,10 +84,7 @@ football-backline-analysis/
 │   └── run.py                    # Entry point for running the pipeline without the frontend
 │
 ├── configs/                      # Centralized configuration files
-│   ├── models.yaml               # Model paths, model settings, and confidence thresholds
-│   ├── classes.yaml              # Object class labels, IDs, and mappings
-│   ├── tracker.yaml              # BoT-SORT tracking configuration and parameters
-│   └── pipeline.yaml             # Pipeline settings and processing options
+│   └── ...             
 │
 ├── notebooks/                    # Model training, experimentation, and fine-tuning notebooks
 │   └── ...                       

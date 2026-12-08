@@ -76,11 +76,25 @@ def run_analysis(video_path):
         status.update(label="Analysis complete", state="complete")
     st.session_state.result = result
 
+def build_glossary(cls):
+    """One entry per fault that was committed (held long enough in the critical window)."""
+    events = {}
+    for e in cls["faults"]:
+        events.setdefault(e["fault"], []).append(e)
+
+    items = []
+    for key, evs in events.items():
+        th = cls["thresholds"].get(key, {})
+        rule = f"Threshold {th.get('value', '?')} {th.get('unit', '')}, must hold {th.get('sustain_s', '?')} s."
+        items.append({"title": key.replace("_", " ").capitalize(),
+                      "definition": rule, "status": "fault",
+                      "evidence": " ".join(e["description"] for e in evs)})
+    return items
 
 # ---------------------------------------------------------------- sidebar: upload & controls
 with st.sidebar:
     st.markdown(ui.brand_block(), unsafe_allow_html=True)
-    st.caption("Upload a 10–20 s tactical-cam clip of the build-up to a goal, ending at the shot.")
+    st.caption("Upload a 10-20 s tactical-cam clip of the build-up to a goal, ending at the shot.")
 
     missing = weights_available()
     if missing:
@@ -186,8 +200,7 @@ with tab_board:
         st.subheader("Reading the board")
         if info:
             st.markdown(
-                f"- Team **{info['defending']}** (green) is defending the goal at x = {info['goal_x']:.0f} m "
-                f"(inferred from the {info['source']}).\n"
+                f"- Team **{info['defending']}** (green) is defending the goal\n"
                 f"- Team **{info['attacking']}** (white) is attacking.\n"
                 "- The metrics watch the defending team's **back line**: its gaps, depth, lateral "
                 "shift relative to the ball, numbers goal-side, and pressure on the ball."
@@ -214,6 +227,13 @@ with tab_board:
 with tab_summary:
     st.subheader("Summary")
     st.markdown(ui.summary_card(result["summary"]), unsafe_allow_html=True)
+    
+    st.subheader("Fault glossary")
+    glossary = build_glossary(cls)
+    if glossary:
+        st.markdown(ui.fault_glossary(glossary), unsafe_allow_html=True)
+    else:
+        st.caption("No fault held long enough in the critical window.")
 
     with st.expander("Full breakdown; every fault event, metric and threshold", expanded=False):
         st.markdown("#### Fault events in the critical window")
