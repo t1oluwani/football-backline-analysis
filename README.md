@@ -23,10 +23,12 @@ Each call comes with the evidence behind it:
 
 - Python
 - PyTorch
+- Jupyter Notebooks (model training)
 - YOLO26 (player and ball detection)
 - BoT-SORT (multi-object tracking)
 - OpenCV (homography, overlays)
 - NumPy (geometric metrics)
+- Streamlit (GUI frontend)
 
 ## Data
 
