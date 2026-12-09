@@ -28,7 +28,7 @@ from configs.faults import  (
 THRESHOLDS = {
     "line_gap":          {"value": LINE_GAP_THRESH, "unit": "m",  "sustain_s": 0.25},
     "lagging_defender":  {"value": LAGGING_DEFENDER_THRESH,  "unit": "m",  "sustain_s": 0.75},
-    "delayed_shift":     {"value": DELAYED_SHIFT_THRESH,  "unit": "m",  "sustain_s": 2.25},
+    "delayed_shift":     {"value": DELAYED_SHIFT_THRESH,  "unit": "m",  "sustain_s": 1.5},
     "numerical_deficit": {"value": NUMERICAL_DEFICIT_THRESH,    "unit": "defenders", "sustain_s": 0.5},
     "unpressured_ball":  {"value": UNPRESSURED_BALL_THRESH,  "unit": "m",  "sustain_s": 1.25},
 }

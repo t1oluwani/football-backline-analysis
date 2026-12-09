@@ -37,14 +37,14 @@ import numpy as np
 import supervision as sv
 from ultralytics import YOLO
 
-sys.path.append(os.path.abspath(".."))
-from configs.classes import CLASS_LABELS
+sys.path.append(os.path.abspath("../.."))
+from configs.classes import CLASS_LABELS, BALL_LABEL 
 from configs.model import WEIGHTS, TRACKER, KPT_CONF
 from configs.videos import DEFAULT_IMGSZ, LANDMARK_BATCH, LANDMARK_FRAME_SKIPS
-from configs.ball import BALL_LABEL, BALL_CONF, BALL_IMGSZ, BALL_JUMP_FRAC, BALL_MAX_MISSED, BALL_USE_SLICER
-from vis.overlay import annotate_features
-from core.ball import BallTracker
-from core.utils import *
+from configs.ball import BALL_CONF, BALL_IMGSZ, BALL_JUMP_FRAC, BALL_MAX_MISSED, BALL_USE_SLICER
+from src.vis.overlay import annotate_features
+from src.core.ball import BallTracker
+from src.core.utils import *
 
 class Detector:
     def __init__(self, kind, frame_skips=1, separate_ball=True, **predict_kwargs):
@@ -87,7 +87,7 @@ class Detector:
             raise TypeError(f"{method}() is for Detector.{'/'.join(kinds)}(), not Detector.{self.kind}()")
 
     # GET TRACKED OBJECTS (players, referees, goalkeepers, etc.)
-    def track(self, video_path, save=False):
+    def track(self, video_path, save=True):
         self._require("track", "features")
         self.model.predictor = None
         classes = [c for c in self.class_ids if not (self.separate_ball and c in self.ball_ids)]
@@ -120,7 +120,6 @@ class Detector:
                 })
         return records
 
-    # GET THE BALL (sliced detection + single-ball tracker)
     def _detect_ball(self, img):
         """Ball-only detection on one image (a tile or a full frame)."""
         result = self.model.predict(
