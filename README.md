@@ -166,14 +166,20 @@ Only one stage flag at a time; with none, it runs everything (`--sides`). The fi
 ## Limitations
 
 - The label is only as good as the tracking: heavy occlusion, compressed far-goal angles or missing pitch markings reduce coverage, and the classifier reports INCONCLUSIVE below 40% coverage of the critical window rather than guessing.
-- I was not able to get the ball tracked consistently or the landmark detection to stay stable, so ball-based measures are less dependable and the homography stays jittery.
+- I was not able to get the ball tracked consistently or the landmark detection to be perfectly stable, so ball-based measures are less dependable and the homography stays jittery to some extent.
 - Defending-team inference is a heuristic rather than learned (goalkeeper/ball position); basically whichever gk is in frame by the end of the video (check it per clip).
--  The critical window is a fixed final-T-seconds (5s atm); shot detection is not automated or detected. 
+- The critical window is a fixed final-T-seconds (4s atm); shot detection is not automated or detected. 
 
 ## References
 
 - [Football Matches Tactical Cam](https://www.youtube.com/playlist?list=PL29faCH1zKViiz6tMwTwvZy43Fgow5RIA) (YouTube playlist) for tactical-camera clips.
 
-- [Football Features Dataset](https://universe.roboflow.com/souryadip-das-mkcz4/ball-and-player-detection-project) Public dataset used to fine-tune model for better ball detection (added benefit of other useful classes like goalpost)
+- [Football Features Dataset](https://universe.roboflow.com/souryadip-das-mkcz4/ball-and-player-detection-project): Public dataset used to fine-tune the model for better ball detection (added benefit of other useful classes like goalpost).
 
-- [Pitch Landmark Detection](https://github.com/mguti97/PnLCalib) https://arxiv.org/html/2404.08401v4
+- [Football Landmark Dataset](https://universe.roboflow.com/arkaitzfutbol/motiontics-pitch-keypoints-v3/dataset/1): Public Roboflow dataset of annotated pitch keypoints, used for training the pitch landmark detection model.
+
+- [Football Ball Dataset](https://universe.roboflow.com/raghav-manoharan-jayanthi/soccer-ball-real-time-tracking): Public Roboflow dataset focused on soccer ball detection, used to improve real-time ball tracking.
+
+- [Pitch Landmark Detection](https://arxiv.org/html/2404.08401v4): Research paper on detecting pitch landmarks and keypoints, used for pitch localization and mapping.
+
+- [Dedicated Ball Tracker](https://roboflow.com/blog/tracking-ball-sports-computer-vision): Roboflow blog post on tracking the ball in sports video with computer vision, covering the challenges of small, fast-moving objects.
