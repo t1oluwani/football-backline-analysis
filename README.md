@@ -9,6 +9,16 @@ Given a short clip of the build-up to a goal, the system recovers player positio
 
 These labels describe measured geometry only. They are not claims about the true cause of the goal or the quality of either team. All thresholds are tunable parameters.
 
+## Example output
+
+| Breakdown | Breakthrough |
+|---|---|
+| <img src="documents/images/result_breakdown.png" width="100%"> | <img src="documents/images/result_breakthrough.png" width="100%"> |
+
+Each call comes with the evidence behind it:
+
+<img src="documents/images/committed_faults.png" width="80%">
+
 ## Tech stack
 
 - Python
@@ -24,35 +34,49 @@ These labels describe measured geometry only. They are not claims about the true
 |---|---|
 | [Football Matches Tactical Cam (YouTube playlist)](https://www.youtube.com/playlist?list=PL29faCH1zKViiz6tMwTwvZy43Fgow5RIA) | Tactical-camera views of goals, used as input clips |
 
-Videos, models and other large data files are **not** stored in this repo (see `.gitignore`).
+Videos, models and other large data files are **not** stored in this repo (see `.gitignore`). Training datasets are listed under [References](#references).
 
 ## Pipeline
 
 1. **Input:** a 10-20 s clip ending at the shot.
-2. **Detection:** fine-tuned YOLO26 finds players, goalkeepers, ball, referees and goalposts; a second fine-tuned model finds pitch-marking landmarks (`src/detect.py`).
-3. **Tracking:** BoT-SORT keeps a consistent ID per player; jersey-color k-means assigns teams (`src/processing.py`).
-4. **Pitch coordinates:** per-frame homography from the landmark keypoints, interpolated and smoothed, projects every foot point into meters (`src/homography.py`, `src/board.py`).
-5. **Metrics:** back-line identification, inter-defender gaps, line depth, lateral lag vs the ball, goal-side counts, pressure on the ball, compactness (`src/metrics.py`).
-6. **Fault rules:** sustained threshold rules over the critical window label the clip BREAKDOWN / BREAKTHROUGH / INCONCLUSIVE with per-event evidence (`src/faults.py`).
-7. **Output:** annotated video (radii + back-line links + pressure ring), top-down tactical board video, metrics, label and reasoning — packaged by `src/analysis.py` into `results.json` and shown by the Streamlit app (`app.py`).
+2. **Detection:** fine-tuned YOLO26 finds players, goalkeepers, ball, referees and goalposts; a second fine-tuned model finds pitch-marking landmarks (`src/core/detect.py`).
+3. **Tracking:** BoT-SORT keeps a consistent ID per player; jersey-color k-means assigns teams (`src/core/processing.py`).
+4. **Pitch coordinates:** per-frame homography from the landmark keypoints, interpolated and smoothed, projects every foot point into meters (`src/core/homography.py`, `src/vis/board.py`).
+5. **Metrics:** back-line identification, inter-defender gaps, line depth, lateral lag vs the ball, goal-side counts, pressure on the ball, compactness (`src/analysis/metrics.py`).
+6. **Fault rules:** sustained threshold rules over the critical window label the clip BREAKDOWN / BREAKTHROUGH / INCONCLUSIVE with per-event evidence (`src/analysis/faults.py`).
+7. **Output:** annotated video (radii + back-line links + pressure ring), top-down tactical board video, metrics, label and reasoning, packaged by `src/analysis/analysis.py` into `results.json` and shown by the Streamlit app (`app.py`).
+
+### Pipeline in pictures
+
+| 1. Input frame | 2. Detection + tracking | 2. Ball detection |
+|---|---|---|
+| <img src="documents/images/input_frame.png" width="100%"> | <img src="documents/images/detection_tracking.png" width="100%"> | <img src="documents/images/ball_detection.png" width="100%"> |
+
+| 3. Tracked players | 3. Team assignment | 4. Pitch landmarks |
+|---|---|---|
+| <img src="documents/images/tracked_players.png" width="100%"> | <img src="documents/images/team_assignment.png" width="100%"> | <img src="documents/images/landmarks.png" width="100%"> |
+
+| 4. Pitch coordinates (board) | 5-7. Board with metrics | 7. Annotated video |
+|---|---|---|
+| <img src="documents/images/board.png" width="100%"> | <img src="documents/images/board_metrics.png" width="100%"> | <img src="documents/images/overlay.png" width="100%"> |
 
 ### Triggering faults
 
-| Fault | Condition (team-level geometry) | Initial value |
+| Fault | Condition (team-level geometry) | Value |
 |---|---|---|
 | Line gap | Gap between adjacent back-line defenders exceeds a threshold | 15 m |
 | Lagging defender | A defender is out of line depth by more than a threshold | 5 m |
-| Delayed shift | Line center lags the ball laterally for over 2 s | 10 m |
+| Delayed shift | Line center lags the ball laterally for a sustained time | 18 m, 1.5 s |
 | Numerical deficit | Too few defenders goal-side of the ball | 3 |
-| Unpressured ball | No defender within a radius of the ball for a set time | 10 m, 1.5 s |
+| Unpressured ball | No defender within a radius of the ball for a set time | 7 m, 1.25 s |
 
-Initial values are starting points to be tuned.
+All values are tunable starting points.
 
 ## Repo structure
 
 ```
 football-backline-analysis/
-├── app.py                        #   Streamlit frontend (orchestrates the upload → analysis → results flow)
+├── app.py                        #   Streamlit frontend (upload → analysis → results)
 ├── data/                         #   Input/output videos and datasets (untracked)
 │   ├── input/                    #   clips (uploads go to input/uploads/)
 │   ├── output/                   #   per-clip results: JSON stages, videos, results.json
@@ -64,50 +88,40 @@ football-backline-analysis/
 │
 ├── src/
 │   ├── analysis/
-│   │   ├── __init__.py
-│   │   ├── analysis.py           # Video in → structured analysis results (results.json)
+│   │   ├── analysis.py           # Video in → structured results (results.json)
 │   │   ├── coach.py              # AI coach narration (LLM + ElevenLabs stubs; future work)
-│   │   ├── faults.py             # Defensive fault rules + BREAKDOWN/BREAKTHROUGH classification
-│   │   └── metrics.py            # Defensive geometry and metrics calculated per frame
+│   │   ├── faults.py             # Fault rules + BREAKDOWN/BREAKTHROUGH classification
+│   │   └── metrics.py            # Defensive geometry and per-frame metrics
 │   │
 │   ├── core/
-│   │   ├── __init__.py
 │   │   ├── ball.py               # Separate ball tracking
-│   │   ├── detect.py             # YOLO26 object detection + BoT-SORT tracking (features and landmarks models)
-│   │   ├── homography.py         # Pitch landmark keypoints → homography → real-world pitch coordinates
-│   │   ├── pipeline.py           # Pipeline stage runner with intermediate JSON saving
-│   │   ├── processing.py         # Team assignment, missing-detection interpolation, and smoothing
-│   │   └── utils.py              # Shared helper functions and utilities
+│   │   ├── detect.py             # YOLO26 detection + BoT-SORT tracking (features and landmarks models)
+│   │   ├── homography.py         # Landmark keypoints → homography → pitch coordinates
+│   │   ├── pipeline.py           # Stage runner with intermediate JSON saving
+│   │   ├── processing.py         # Team assignment, interpolation, smoothing
+│   │   └── utils.py              # Shared helpers
 │   │
-│   ├── models/                   # Fine-tuned weights (untracked; see README for what goes here)
-│   │
-│   ├── test/
-│   │   └── try_model.py          # Experimental model testing and validation
+│   ├── models/                   # Fine-tuned weights (untracked)
+│   ├── test/try_model.py         # Experimental model testing
 │   │
 │   ├── vis/
-│   │   ├── __init__.py
-│   │   ├── board.py              # Pitch-space cleanup, defending-team inference, and tactical board video
-│   │   ├── overlay.py            # Video overlays for player tracking and defensive structure
-│   │   └── streamlit_ui.py       # Streamlit design system: CSS tokens and HTML components (banner, cards, glossary)
+│   │   ├── board.py              # Pitch-space cleanup, defending-team inference, tactical board video
+│   │   ├── overlay.py            # Video overlays for tracking and defensive structure
+│   │   └── streamlit_ui.py       # Streamlit design system: CSS tokens and HTML components
 │   │
 │   └── run.py                    # Entry point for running the pipeline without the frontend
 │
-├── configs/                      # Centralized configuration
-│   ├── classes.py                #   class labels and overlay colours
-│   ├── model.py                  #   weight paths and tracker config
-│   ├── videos.py                 #   input videos and image size
-│   └── my_botsort.yaml           #   BoT-SORT tracker settings
-│
+├── configs/                      # Class labels/colours, weight paths, tracker config, input videos
 ├── notebooks/                    # Model training notebooks (features, landmarks, ball)
-├── documents/                    # Project write-ups
+├── documents/                    # Project write-ups and README images (images/)
 ├── LiteratureReview.md           # Features and fault definitions, with sources
 ├── Timeline.md
 ├── PersonalLog.md
 ├── requirements.txt
 ├── requirements-core.txt
-├── README.md                     # Project overview, setup instructions, and usage
+├── README.md
 ├── LICENSE
-└── .gitignore                    # Excludes model weights, data, outputs, and temporary files
+└── .gitignore
 ```
 
 ## Setup
@@ -117,12 +131,11 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-core.txt   # or requirements.txt on a Linux + CUDA box
 ```
 
-Model weights are not tracked. Place the two fine-tuned YOLO26 weight files in `src/models/`:
+Model weights are not tracked. Place the 3 fine-tuned YOLO26 weight files (from the training notebooks in `notebooks/`) in `src/models/`:
 
-- `best_football_model.pt` (players / ball / goalkeeper / referee / goalpost)
+- `best_football_model.pt` (players /goalkeeper / referee / goalpost)
+- `best_ball_model.pt`     (ball)
 - `best_landmark_model.pt` (pitch-marking landmarks)
-
-They come from the training notebooks in `notebooks/`.
 
 ## Usage
 
@@ -132,7 +145,7 @@ They come from the training notebooks in `notebooks/`.
 streamlit run app.py
 ```
 
-Then upload a 10–20 s tactical-cam clip ending at the shot and hit **Analyze clip**. You get the annotated video with metrics, the tactical board with time series, the BREAKDOWN / BREAKTHROUGH call with its evidence, a summary plus an expandable full breakdown, and the (stubbed) AI-coach section. Without weights or a clip, **Load synthetic demo** exercises the real metrics/fault/board code on scripted positions so the app can be explored.
+Upload a 10-20 s tactical-cam clip ending at the shot and hit **Analyze clip**. You get the annotated video with metrics, the tactical board with time series, the BREAKDOWN / BREAKTHROUGH call with its evidence, a summary plus full breakdown, and the (stubbed) AI-coach section. Without weights or a clip, **Load synthetic demo** runs the real metrics/fault/board code on scripted positions.
 
 The server listens on `127.0.0.1` only (see `.streamlit/config.toml`).
 
@@ -160,15 +173,14 @@ Only one stage flag at a time; with none, it runs everything (`--sides`). The fi
 
 ## Future work: AI coach narration
 
-`src/coach.py` holds the intended flow (findings → LLM coach script → ElevenLabs audio) with the finding-extraction implemented and the two API calls as documented stubs. API keys are expected in the `LLM_API_KEY` / `ELEVENLABS_API_KEY` environment variables; the prompt is `COACH_PROMPT`.
-
+`src/analysis/coach.py` holds the intended flow (findings → LLM coach script → ElevenLabs audio) with finding-extraction implemented and the two API calls as documented stubs. API keys are expected in `LLM_API_KEY` / `ELEVENLABS_API_KEY`; the prompt is `COACH_PROMPT`.
 
 ## Limitations
 
 - The label is only as good as the tracking: heavy occlusion, compressed far-goal angles or missing pitch markings reduce coverage, and the classifier reports INCONCLUSIVE below 40% coverage of the critical window rather than guessing.
-- I was not able to get the ball tracked consistently or the landmark detection to be perfectly stable, so ball-based measures are less dependable and the homography stays jittery to some extent.
-- Defending-team inference is a heuristic rather than learned (goalkeeper/ball position); basically whichever gk is in frame by the end of the video (check it per clip).
-- The critical window is a fixed final-T-seconds (4s atm); shot detection is not automated or detected. 
+- Ball tracking is not fully consistent and landmark detection is not perfectly stable, so ball-based measures are less dependable and the homography stays somewhat jittery.
+- Defending-team inference is a heuristic, not learned: it is whichever team's goalkeeper is in frame at the end of the clip (check it per clip).
+- The critical window is a fixed final 4 s; shot detection is not automated.
 
 ## References
 
