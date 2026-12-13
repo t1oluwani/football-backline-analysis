@@ -19,6 +19,12 @@ Each call comes with the evidence behind it:
 
 <img src="documents/images/committed_faults.png" width="80%">
 
+### AI coach
+
+The findings can also be turned into a short spoken debrief. Press **Request Feedback** and a Gemini-written script is read aloud by ElevenLabs, with the full script tucked under **View transcript**.
+
+<img src="documents/images/ai_coach.png" width="80%">
+
 ## Tech stack
 
 - Python
@@ -29,6 +35,8 @@ Each call comes with the evidence behind it:
 - OpenCV (homography, overlays)
 - NumPy (geometric metrics)
 - Streamlit (GUI frontend)
+- Gemini (AI coach script generation)
+- ElevenLabs (AI coach voice narration)
 
 ## Data
 
