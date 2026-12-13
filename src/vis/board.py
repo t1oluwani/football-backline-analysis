@@ -14,18 +14,8 @@ import numpy as np
 import core.homography as hg
 from configs.pitch import PITCH_LENGTH, PITCH_WIDTH
 from configs.classes import BALL_LABEL, GK_LABEL, PLAYER_LABEL, REFEREE_LABEL
-
-# CONFIG
-PLAYER_MAX_SPEED = 12.0    # m/s: faster than this between detections is a tracking/projection error
-BALL_MAX_SPEED = 40.0
-PITCH_MARGIN = 10.0        # m: positions further outside the pitch than this are dropped
-MAX_REJECT_RUN = 5         # consecutive rejections before we trust the new position instead
-
-PLAYER_MAX_GAP = 10        # frames: longest gap we fill for a player
-BALL_MAX_GAP = 25          # frames: the ball is the one we care about most
-SMOOTH_WINDOW = 5          # frames, odd; 1 = off. Players only, never the ball.
-
-DEFEND_WINDOW_S = 2.0      # seconds before the last frame used to decide who is defending
+from configs.board import (PLAYER_MAX_SPEED, BALL_MAX_SPEED, PITCH_MARGIN, MAX_REJECT_RUN,
+                          PLAYER_MAX_GAP, BALL_MAX_GAP, SMOOTH_WINDOW, DEFEND_WINDOW_S)
 
 # BOARD LOOK (BGR) — palette mirrors the app's design system (src/streamlit_ui.py)
 SCALE = 10                 # pixels per meter
@@ -48,7 +38,7 @@ TEAM_COLORS = {0: DEFEND_COLOR, 1: ATTACK_COLOR}   # fallback when no info is kn
 NO_TEAM_COLOR = (115, 124, 111)
 REFEREE_COLOR = (60, 66, 58)
 GK_RING_COLOR = (11, 158, 245)   # amber  #F59E0B — goalkeeper accent ring
-BALL_COLOR = (11, 158, 245)      # amber  #F59E0B — the ball's floating triangle
+BALL_COLOR = (11, 158, 245)      # amber  #F59E0B — the ball's marker
 GAP_OK_COLOR = (94, 197, 34)     # green — back-line link, gap under threshold
 GAP_BAD_COLOR = (68, 68, 239)    # red   #EF4444 — gap over threshold
 RADIUS_COLOR = (246, 130, 59)    # blue #3B82F6 — defensive radius fill + outline
@@ -314,14 +304,13 @@ def draw_pitch(scale=SCALE, margin=MARGIN):
     return img
 
 
-def _draw_ball_marker(img, p, interpolated=False):
-    """The ball: a small floating amber triangle, nothing else (no circle/ring)."""
+def _draw_ball_marker(img, p, interpolated=False, r=6):
+    """The ball: a small amber circle with a dark rim."""
     aa = cv2.LINE_AA
-    x, y = p
-    tri = np.array([[x - 6, y - 16], [x + 6, y - 16], [x, y - 5]], np.int32)
     color = BALL_COLOR if not interpolated else tuple(int(c * 0.6) for c in BALL_COLOR)
-    cv2.fillConvexPoly(img, tri, color, aa)
-    cv2.polylines(img, [tri], True, (8, 10, 8), 1, aa)
+    cv2.circle(img, (p[0] + 1, p[1] + 2), r + 1, (5, 7, 5), -1, aa)   # soft shadow
+    cv2.circle(img, p, r + 1, (8, 10, 8), -1, aa)                     # dark rim
+    cv2.circle(img, p, r, color, -1, aa)
 
 
 def _draw_legend(img, margin):
@@ -342,7 +331,7 @@ def _draw_legend(img, margin):
     _draw_token(img, (x + 6, cy), ATTACK_COLOR, r=8);                x = text(x + 20, "ATTACKING")
     _draw_token(img, (x + 6, cy), DEFEND_COLOR, ring=GK_RING_COLOR, r=8); x = text(x + 22, "GOALKEEPER")
     _draw_token(img, (x + 6, cy), DEFEND_COLOR, interpolated=True, r=8);  x = text(x + 20, "INTERPOLATED")
-    _draw_ball_marker(img, (x + 6, cy + 9));                         x = text(x + 18, "BALL")
+    _draw_ball_marker(img, (x + 6, cy));                             x = text(x + 20, "BALL")
     cv2.line(img, (x, cy), (x + 22, cy), GAP_OK_COLOR, 2, aa);       x = text(x + 30, "BACK LINE")
     cv2.line(img, (x, cy), (x + 22, cy), GAP_BAD_COLOR, 2, aa);      x = text(x + 30, "GAP FAULT")
     cv2.circle(img, (x + 8, cy), 8, RADIUS_COLOR, 1, aa);            x = text(x + 22, "DEF RADIUS")
@@ -493,7 +482,7 @@ def draw_board_frame(base, rows, info=None, show_ids=True, show_info=True, show_
 
     Tokens are colored by side (green = defending, white = attacking); hollow = interpolated,
     so guesses are distinguishable from detections. Goalkeepers carry an amber ring; the ball
-    is the small floating amber triangle. Jersey numbers are the track IDs.
+    is a small amber circle. Jersey numbers are the track IDs.
 
     defense: this frame's dict from analysis.build_defense_ctx — draws the tactical metric
     visuals (radii, back-line links, pressure circle, line depth, lag) and the header HUD.
