@@ -3,27 +3,26 @@
 Keys are read from the environment or a local .env file (copy .env.example to .env).
 Both calls raise CoachError with a message that is safe to show in the UI.
 """
-import json
 import os
+import json
+import requests
 
-try:
-    from dotenv import load_dotenv
-    load_dotenv()
-except ImportError:
-    pass
-
-DEFAULT_LLM_MODEL = "gemini-2.5-flash"   # or add GEMINI_MODEL to .env to override
+from google import genai
+from google.genai import errors
+from dotenv import load_dotenv
+load_dotenv()
 
 TTS_URL = "https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
 TTS_MODEL = "eleven_multilingual_v2"
-TTS_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"    # or add ELEVENLABS_VOICE_ID to .env to override
 
-COACH_PROMPT = """You are a football coach reviewing one conceded goal with your defenders.
-Using ONLY the findings below, explain in 3-5 natural spoken sentences what happened to the
-defensive shape and what to work on. No greetings, no numbers the findings don't contain.
-The text is read aloud, so write plain sentences with no markdown, lists or headings.
-If the label is BREAKTHROUGH, the shape held: say so and do not invent faults.
-If the label is INCONCLUSIVE, say the footage was not enough to judge the shape.
+COACH_PROMPT = """You are a passionate football coach in the film room reviewing a conceded goal with your defenders.
+Translate the findings below into 3-5 spoken, direct sentences addressing the squad ("we", "us", "boys"). Speak like a real manager, use emotional weight, urgency, and plain football language. Call out mistakes firmly ("this is unacceptable", "we cannot allow this") and state clearly what we need to fix on the training pitch. 
+
+Rules:
+- NEVER read out raw numbers, metrics, timestamps, or distances (translate data into concepts like "our line was way too deep," "we left massive gaps between center-backs," or "nobody got tight to the ball").
+- No greetings, no markdown, no bullet points—write only plain sentences meant to be read aloud.
+- If the label is BREAKTHROUGH, acknowledge that the shape held, credit the discipline, and tell them to keep that standard rather than inventing faults.
+- If the label is INCONCLUSIVE, simply tell the squad the camera angle didn't show enough to judge our shape properly.
 
 Findings:
 {findings}
@@ -60,18 +59,13 @@ def _require_key(api_key, env_var):
 def generate_coach_script(findings, api_key=None, model=None):
     """Generates a short, coach-style spoken script for the clip."""
     key = _require_key(api_key, "GEMINI_API_KEY")
-    try:
-        from google import genai
-        from google.genai import errors, types
-    except ImportError:
-        raise CoachError("The google-genai package is missing. Run: pip install google-genai")
-
     prompt = COACH_PROMPT.format(findings=json.dumps(findings, indent=2, default=float))
+    client = genai.Client(api_key=key)
+    
     try:
-        response = genai.Client(api_key=key).models.generate_content(
-            model=model or os.environ.get("GEMINI_MODEL") or DEFAULT_LLM_MODEL,
+        response = client.models.generate_content(
+            model=model or os.environ.get("GEMINI_MODEL"),
             contents=prompt,
-            config=types.GenerateContentConfig(max_output_tokens=2000),
         )
     except errors.APIError as e:
         raise CoachError(f"Coach script request failed: {e}")
@@ -86,11 +80,7 @@ def generate_coach_script(findings, api_key=None, model=None):
 def narrate_script(script, api_key=None, voice_id=None):
     """Uses ElevenLabs to generate a spoken version of the script. Returns MP3 bytes."""
     key = _require_key(api_key, "ELEVENLABS_API_KEY")
-    voice_id = voice_id or os.environ.get("ELEVENLABS_VOICE_ID") or TTS_VOICE_ID
-    try:
-        import requests
-    except ImportError:
-        raise CoachError("The requests package is missing. Run: pip install requests")
+    voice_id = os.environ.get("ELEVENLABS_VOICE_ID")
 
     try:
         response = requests.post(
