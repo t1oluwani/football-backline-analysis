@@ -23,7 +23,7 @@ Each call comes with the evidence behind it:
 
 The findings can also be turned into a short spoken debrief. Press **Request Feedback** and a Gemini-written script is read aloud by ElevenLabs, with the full script tucked under **View transcript**.
 
-<img src="documents/images/ai_coach.png" width="80%">
+<img src="documents/images/ai_coach.png" width="30%">
 
 ## Tech stack
 
