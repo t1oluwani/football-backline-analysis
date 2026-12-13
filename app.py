@@ -14,7 +14,11 @@ import copy
 import os
 import sys
 
+import base64
 import streamlit as st
+import streamlit.components.v1 as components
+
+from vis.audio_vis import voice_orb, radial_waveform, pulse_ring, circular_eq, VISUALS
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, "src")
@@ -68,6 +72,10 @@ def show_video(path, caption=None):
 def fmt(v, suffix=""):
     return "---" if v is None else f"{v:.1f}{suffix}"
 
+
+def centered_heading(text):
+    st.markdown(f"<h3 style='text-align:center;'>{text}</h3>", unsafe_allow_html=True)
+    
 
 def reset_thresholds():
     for name, cfg in THRESHOLDS.items():
@@ -330,32 +338,37 @@ with tab_summary:
 
 # ------------------------------------------------ F: AI coach
 with tab_coach:
-    st.subheader("AI coach narration")
-    st.markdown("Gemini turns the tactical findings into a short coach-style explanation, "
-                "and ElevenLabs reads it aloud.")
+    st.markdown("<h3 style='text-align:center;'>Coach Post Play Analysis</h3>", unsafe_allow_html=True)
     findings = coach.extract_findings(result)
-    with st.expander("Findings sent to the LLM"):
-        st.json(findings)
 
-    c1, c2 = st.columns(2)
-    if c1.button("Generate coach script", use_container_width=True):
-        try:
-            with st.spinner("Writing the script…"):
+    _, mid, _ = st.columns([1, 1, 1])        # change ratios to set the shared width
+    with mid:
+        request = st.button("Request Evaluation", type="primary", use_container_width=True)
+        choice = st.selectbox("Visual", list(VISUALS), label_visibility="collapsed")
+
+    if request:
+        for key in ("coach_script", "coach_audio"):
+            st.session_state.pop(key, None)
+
+        with st.status("Requesting evaluation…", expanded=True) as status:
+            try:
+                st.write("Reviewing the defensive findings…")
+                st.write("Coach is writing feedback…")
                 st.session_state.coach_script = coach.generate_coach_script(findings)
-            st.session_state.pop("coach_audio", None)
-        except coach.CoachError as e:
-            st.error(str(e))
-    if c2.button("Narrate with ElevenLabs", use_container_width=True,
-                 disabled="coach_script" not in st.session_state):
-        try:
-            with st.spinner("Recording…"):
+                st.write("✓ Script ready")
+
+                st.write("Coach is recording…")
                 st.session_state.coach_audio = coach.narrate_script(st.session_state.coach_script)
-        except coach.CoachError as e:
-            st.error(str(e))
+                st.write("✓ Audio ready")
+
+                status.update(label="Feedback ready", state="complete", expanded=False)
+            except coach.CoachError as e:
+                status.update(label="Feedback unavailable", state="error")
+                st.error(str(e))
+
+    if "coach_audio" in st.session_state:
+        VISUALS[choice](st.session_state.coach_audio)
 
     if "coach_script" in st.session_state:
-        st.write(st.session_state.coach_script)
-    if "coach_audio" in st.session_state:
-        st.audio(st.session_state.coach_audio, format="audio/mpeg")
-    st.caption("Needs GEMINI_API_KEY and ELEVENLABS_API_KEY in your .env file (see .env.example). "
-               "The prompt lives in src/analysis/coach.py (COACH_PROMPT).")
+        with st.expander("View transcript", expanded=False):
+            st.write(st.session_state.coach_script)
