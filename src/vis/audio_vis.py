@@ -9,20 +9,12 @@ signature, so you can swap one for another with a one-line change:
     circular_eq(...)
 
 Each one embeds the audio as base64, runs it through a Web Audio analyser, and
-draws on a canvas at 60 fps. Click the visual to play/pause, click the thin
-bar to seek. Browsers block autoplay, so the first play needs a click.
-
-No Python dependencies beyond Streamlit. `VISUALS` maps display names to the
-functions, handy for a selectbox while you compare looks.
+draws on a canvas at 60 fps. Click the visual to play/pause.
 """
 import base64
 
 import streamlit.components.v1 as components
 
-
-# ---------------------------------------------------------------- shared shell
-# Placeholders (__AUDIO__, __DRAW__, __C__, __CH__) are swapped in with str.replace,
-# so the JS below can use normal braces and ${} without escaping.
 _SHELL = """
 <style>
   html, body { margin:0; background:transparent; font-family:system-ui,sans-serif; color:#cfd6e4; }

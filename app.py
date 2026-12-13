@@ -14,11 +14,8 @@ import copy
 import os
 import sys
 
-import base64
 import streamlit as st
-import streamlit.components.v1 as components
-
-from vis.audio_vis import voice_orb, radial_waveform, pulse_ring, circular_eq, VISUALS
+from vis.audio_vis import VISUALS
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, "src")
