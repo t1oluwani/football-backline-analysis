@@ -2,7 +2,7 @@
 
 Upload a clip of the build-up to a goal -> run the existing analysis pipeline ->
 explore the annotated video, the tactical board, the BREAKDOWN / BREAKTHROUGH call,
-a summary, the full evidence, and a stubbed AI-coach section.
+a summary, the full evidence, and an AI-coach section (Gemini script + ElevenLabs audio).
 
 This file only orchestrates and displays: all analysis lives in src/ (analysis.analyze)
 and all styling in src/streamlit_ui.py (the design system).
@@ -10,10 +10,15 @@ and all styling in src/streamlit_ui.py (the design system).
 Run from the repo root:
     streamlit run app.py
 """
+import copy
 import os
 import sys
 
+import base64
 import streamlit as st
+import streamlit.components.v1 as components
+
+from vis.audio_vis import voice_orb, radial_waveform, pulse_ring, circular_eq, VISUALS
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, "src")
@@ -22,6 +27,7 @@ for p in (SRC, ROOT):
         sys.path.insert(0, p)
 
 from analysis.analysis import analyze, weights_available        
+from analysis.faults import THRESHOLDS
 import analysis.coach as coach                                           
 import vis.streamlit_ui as ui                                 
 
@@ -41,7 +47,15 @@ METRIC_HELP = {
     "goal_side": "Defending outfield players between the ball and their goal",
 }
 
-st.set_page_config(page_title="Backline: Breakdown vs Breakthrough", page_icon="", layout="wide")
+FAULT_HELP = {
+    "line_gap": "Two neighbouring back-line defenders are farther apart than the threshold.",
+    "lagging_defender": "The deepest back-line defender sits farther behind the line's typical (median) depth than the threshold.",
+    "delayed_shift": "The center of the back line is farther from the ball, measured across the pitch, than the threshold.",
+    "numerical_deficit": "Fewer outfield defenders than the threshold are between the ball and their own goal.",
+    "unpressured_ball": "The nearest defender (goalkeeper included) is farther from the ball than the threshold.",
+}
+
+st.set_page_config(page_title="Backline: Breakdown vs Breakthrough", page_icon="", layout="wide", initial_sidebar_state=225)
 ui.inject_css()
 
 
@@ -59,10 +73,42 @@ def fmt(v, suffix=""):
     return "---" if v is None else f"{v:.1f}{suffix}"
 
 
-def run_analysis(video_path):
+def centered_heading(text):
+    st.markdown(f"<h3 style='text-align:center;'>{text}</h3>", unsafe_allow_html=True)
+    
+
+def reset_thresholds():
+    for name, cfg in THRESHOLDS.items():
+        cast = int if cfg["unit"] == "defenders" else float
+        st.session_state[f"{name}_value"] = cast(cfg["value"])
+        st.session_state[f"{name}_sustain"] = float(cfg["sustain_s"])
+
+
+def threshold_controls():
+    """Sidebar inputs, pre-filled from configs. Returns a THRESHOLDS-shaped dict."""
+    if any(f"{n}_value" not in st.session_state for n in THRESHOLDS):
+        reset_thresholds()
+
+    chosen = copy.deepcopy(THRESHOLDS)      # never mutate the module-level defaults
+    with st.expander("Fault Rules Settings"):
+        for name, cfg in chosen.items():
+            st.markdown(f"**{name.replace('_', ' ').capitalize()}**", help=FAULT_HELP[name])
+            c1, c2 = st.columns(2)
+            is_count = cfg["unit"] == "defenders"
+            cfg["value"] = c1.number_input(
+                f"Threshold ({cfg['unit']})", key=f"{name}_value",
+                min_value=0 if is_count else 0.0, step=1 if is_count else 0.5)
+            cfg["sustain_s"] = c2.number_input(
+                "Must hold (s)", key=f"{name}_sustain", min_value=0.0, step=0.25)
+        st.button("Reset to defaults", on_click=reset_thresholds, use_container_width=True)
+    return chosen
+
+
+def run_analysis(video_path, thresholds):
     with st.status("Analyzing clip…", expanded=True) as status:
         try:
-            result = analyze(video_path, OUTPUT_DIR, progress=st.write)
+            result = analyze(video_path, OUTPUT_DIR, progress=st.write,
+                             thresholds=thresholds)
         except FileNotFoundError as e:       # missing weights
             status.update(label="Analysis unavailable", state="error")
             st.error(str(e))
@@ -75,6 +121,8 @@ def run_analysis(video_path):
             return
         status.update(label="Analysis complete", state="complete")
     st.session_state.result = result
+    for key in ("coach_script", "coach_audio"):
+        st.session_state.pop(key, None)
 
 def build_glossary(cls):
     """One entry per fault that was committed (held long enough in the critical window)."""
@@ -94,13 +142,17 @@ def build_glossary(cls):
 # ---------------------------------------------------------------- sidebar: upload & controls
 with st.sidebar:
     st.markdown(ui.brand_block(), unsafe_allow_html=True)
-    st.caption("Upload a 10-20 s tactical-cam clip of a build-up to a goal, ending at the shot.")
+    st.caption("Tune the thresholds and hold times to control how strictly the defense is judged.")
 
     missing = weights_available()
     if missing:
         st.warning("Model weights not found, the real pipeline can't run yet. "
                    "Place the fine-tuned weights in `src/models/` "
                    f"({', '.join(os.path.basename(p) for p in missing.values())}). ")
+
+    thresholds = threshold_controls()
+    st.caption("Upload a 10-20 s tactical-camera football clip of a build-up to a goal, ending at the shot.")
+
 
     uploaded = st.file_uploader("Video clip", type=["mp4", "mov", "avi", "mkv", "webm"])
     if uploaded is not None and st.button("Analyze clip", type="primary", use_container_width=True,
@@ -109,7 +161,11 @@ with st.sidebar:
         clip_path = os.path.join(UPLOAD_DIR, uploaded.name)
         with open(clip_path, "wb") as f:
             f.write(uploaded.getbuffer())
-        run_analysis(clip_path)
+        run_analysis(clip_path, thresholds)
+
+    previous = st.session_state.get("result")
+    if previous and previous["classification"]["thresholds"] != thresholds:
+        st.info("Thresholds changed. Click **Analyze clip** again to apply them.")
 
     if "result" in st.session_state and st.button("Clear results", use_container_width=True):
         del st.session_state.result
@@ -156,7 +212,7 @@ st.markdown(ui.verdict_banner(cls["label"], LABEL_MEANING.get(cls["label"], ""),
                               cls["reason"], chips), unsafe_allow_html=True)
 
 tab_video, tab_board, tab_summary, tab_coach = st.tabs(
-    ["🎥 Annotated video", "🧭 Tactical board", "📋 Summary & full breakdown", "🎙️ AI coach (future)"])
+    ["🎥 Annotated video", "🧭 Tactical board", "📋 Summary & full breakdown", "🎙️ AI coach"])
 
 # ------------------------------------------------ A/B: annotated video + metrics
 with tab_video:
@@ -164,7 +220,7 @@ with tab_video:
     with col_v:
         if not show_video(result.get("annotated_video"),
                           "Defensive radii, back-line links with gap distances (red once over the "
-                          "threshold), the 10 m pressure circle around the ball, and a live metric "
+                          "threshold), the pressure circle around the ball, and a live metric "
                           "HUD. The amber triangle marks the ball."):    
             st.error("The annotated video is missing from the output directory.")
     with col_m:
@@ -228,7 +284,10 @@ with tab_board:
             import pandas as pd
             df = pd.DataFrame(chart).set_index("t (s)")
             st.line_chart(df, color=ui.CHART_COLORS)
-            st.caption("Thresholds: gap 15 m · pressure 5 m · lateral lag 8 m (tunable in src/faults.py).")
+            used = cls["thresholds"]
+            st.caption(f"Thresholds: gap {used['line_gap']['value']} m · "
+                       f"pressure {used['unpressured_ball']['value']} m · "
+                       f"lateral lag {used['delayed_shift']['value']} m (adjustable in the sidebar).")
 
     st.subheader("Committed Faults")
     glossary = build_glossary(cls)
@@ -277,31 +336,39 @@ with tab_summary:
             st.caption(f"All intermediate stages (detections, board rows, homographies, results.json) "
                        f"are saved under `{result['save_dir']}`.")
 
-# ------------------------------------------------ F: AI coach (future, stubbed)
+# ------------------------------------------------ F: AI coach
 with tab_coach:
-    st.subheader("AI coach narration")
-    st.markdown(
-        "Planned feature: the tactical findings are sent to an LLM to write a short, natural "
-        "coach-style explanation, which ElevenLabs then narrates as audio. The pipeline below is "
-        "wired end-to-end in `src/coach.py`; only the two external API calls are left to implement."
-    )
+    st.markdown("<h3 style='text-align:center;'>Coach Post Play Analysis</h3>", unsafe_allow_html=True)
     findings = coach.extract_findings(result)
-    with st.expander("Findings that will be sent to the LLM (live data)"):
-        st.json(findings)
 
-    c1, c2 = st.columns(2)
-    if c1.button("Generate coach script", use_container_width=True):
-        try:
-            script = coach.generate_coach_script(findings)
-            st.session_state.coach_script = script
-        except NotImplementedError as e:
-            st.info(f"🔧 {e}")
-    if c2.button("Narrate with ElevenLabs", use_container_width=True,
-                 disabled="coach_script" not in st.session_state):
-        try:
-            audio = coach.narrate_script(st.session_state.coach_script)
-            st.audio(audio, format="audio/mp3")
-        except NotImplementedError as e:
-            st.info(f"🔧 {e}")
-    st.caption("API keys go in the LLM_API_KEY / ELEVENLABS_API_KEY environment variables; "
-               "the prompt lives in src/coach.py (COACH_PROMPT).")
+    _, mid, _ = st.columns([1, 1, 1])        # change ratios to set the shared width
+    with mid:
+        request = st.button("Request Evaluation", type="primary", use_container_width=True)
+        choice = st.selectbox("Visual", list(VISUALS), label_visibility="collapsed")
+
+    if request:
+        for key in ("coach_script", "coach_audio"):
+            st.session_state.pop(key, None)
+
+        with st.status("Requesting evaluation…", expanded=True) as status:
+            try:
+                st.write("Reviewing the defensive findings…")
+                st.write("Coach is writing feedback…")
+                st.session_state.coach_script = coach.generate_coach_script(findings)
+                st.write("✓ Script ready")
+
+                st.write("Coach is recording…")
+                st.session_state.coach_audio = coach.narrate_script(st.session_state.coach_script)
+                st.write("✓ Audio ready")
+
+                status.update(label="Feedback ready", state="complete", expanded=False)
+            except coach.CoachError as e:
+                status.update(label="Feedback unavailable", state="error")
+                st.error(str(e))
+
+    if "coach_audio" in st.session_state:
+        VISUALS[choice](st.session_state.coach_audio)
+
+    if "coach_script" in st.session_state:
+        with st.expander("View transcript", expanded=False):
+            st.write(st.session_state.coach_script)

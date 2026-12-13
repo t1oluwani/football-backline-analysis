@@ -91,7 +91,7 @@ football-backline-analysis/
 ├── src/
 │   ├── analysis/
 │   │   ├── analysis.py           # Video in → structured results (results.json)
-│   │   ├── coach.py              # AI coach narration (LLM + ElevenLabs stubs; future work)
+│   │   ├── coach.py              # AI coach narration (Gemini script + ElevenLabs audio)
 │   │   ├── faults.py             # Fault rules + BREAKDOWN/BREAKTHROUGH classification
 │   │   └── metrics.py            # Defensive geometry and per-frame metrics
 │   │
@@ -147,7 +147,7 @@ Model weights are not tracked. Place the 3 fine-tuned YOLO26 weight files (from 
 streamlit run app.py
 ```
 
-Upload a 10-20 s tactical-cam clip ending at the shot and hit **Analyze clip**. You get the annotated video with metrics, the tactical board with time series, the BREAKDOWN / BREAKTHROUGH call with its evidence, a summary plus full breakdown, and the (stubbed) AI-coach section. Without weights or a clip, **Load synthetic demo** runs the real metrics/fault/board code on scripted positions.
+Upload a 10-20 s tactical-cam clip ending at the shot and hit **Analyze clip**. You get the annotated video with metrics, the tactical board with time series, the BREAKDOWN / BREAKTHROUGH call with its evidence, a summary plus full breakdown, and the AI-coach section (needs the API keys above).
 
 The server listens on `127.0.0.1` only (see `.streamlit/config.toml`).
 
@@ -173,9 +173,15 @@ python run.py --clip path/to/clip.mp4 --out some/dir   # override clip / output 
 
 Only one stage flag at a time; with none, it runs everything (`--sides`). The first three need only the features model; the last three also run the landmark model, so `PITCH_POINTS` in `homography.py` must be filled in. Every stage's output is saved as JSON under `data/output/<clip>/`, next to `features.mp4` and `board.mp4`, so later stages can be rerun from disk.
 
-## Future work: AI coach narration
+## AI coach narration
 
-`src/analysis/coach.py` holds the intended flow (findings → LLM coach script → ElevenLabs audio) with finding-extraction implemented and the two API calls as documented stubs. API keys are expected in `LLM_API_KEY` / `ELEVENLABS_API_KEY`; the prompt is `COACH_PROMPT`.
+`src/analysis/coach.py` turns the findings into a short spoken coach script with Gemini (`gemini-2.5-flash` by default), then reads it aloud with ElevenLabs. Keys live in a local `.env` file (never committed); copy the template and fill it in:
+
+```bash
+cp .env.example .env    # then set GEMINI_API_KEY and ELEVENLABS_API_KEY
+```
+
+`GEMINI_MODEL` and `ELEVENLABS_VOICE_ID` are optional overrides. Real environment variables take precedence over `.env`. The prompt is `COACH_PROMPT`.
 
 ## Limitations
 
