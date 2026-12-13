@@ -22,15 +22,21 @@ from configs.faults import  (
     LAGGING_DEFENDER_THRESH, 
     DELAYED_SHIFT_THRESH, 
     NUMERICAL_DEFICIT_THRESH, 
-    UNPRESSURED_BALL_THRESH
+    UNPRESSURED_BALL_THRESH,
+    
+    LINE_GAP_DUR_THRESH,
+    LAGGING_DEFENDER_DUR_THRESH,
+    DELAYED_SHIFT_DUR_THRESH,
+    NUMERICAL_DEFICIT_DUR_THRESH,
+    UNPRESSURED_BALL_DUR_THRESH
 )
 
 THRESHOLDS = {
-    "line_gap":          {"value": LINE_GAP_THRESH, "unit": "m",  "sustain_s": 0.25},
-    "lagging_defender":  {"value": LAGGING_DEFENDER_THRESH,  "unit": "m",  "sustain_s": 0.75},
-    "delayed_shift":     {"value": DELAYED_SHIFT_THRESH,  "unit": "m",  "sustain_s": 1.5},
-    "numerical_deficit": {"value": NUMERICAL_DEFICIT_THRESH,    "unit": "defenders", "sustain_s": 0.5},
-    "unpressured_ball":  {"value": UNPRESSURED_BALL_THRESH,  "unit": "m",  "sustain_s": 1.25},
+    "line_gap":          {"value": LINE_GAP_THRESH, "unit": "m",  "sustain_s": LINE_GAP_DUR_THRESH},
+    "lagging_defender":  {"value": LAGGING_DEFENDER_THRESH,  "unit": "m",  "sustain_s": LAGGING_DEFENDER_DUR_THRESH},
+    "delayed_shift":     {"value": DELAYED_SHIFT_THRESH,  "unit": "m",  "sustain_s": DELAYED_SHIFT_DUR_THRESH},
+    "numerical_deficit": {"value": NUMERICAL_DEFICIT_THRESH,    "unit": "defenders", "sustain_s": NUMERICAL_DEFICIT_DUR_THRESH},
+    "unpressured_ball":  {"value": UNPRESSURED_BALL_THRESH,  "unit": "m",  "sustain_s": UNPRESSURED_BALL_DUR_THRESH},
 }
 
 FAULT_DESCRIPTIONS = {

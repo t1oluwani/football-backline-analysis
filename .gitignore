@@ -4,6 +4,8 @@ data/output/*
 
 data/dataset_ball/*
 !data/dataset_ball/.gitkeep
+data/dataset_ball_tiles/*
+!data/dataset_ball_tiles/.gitkeep
 data/dataset_features/*
 !data/dataset_features/.gitkeep
 data/dataset_landmarks/*

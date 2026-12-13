@@ -4,6 +4,12 @@ DELAYED_SHIFT_THRESH = 18.0
 NUMERICAL_DEFICIT_THRESH = 3
 UNPRESSURED_BALL_THRESH = 7.0
 
+LINE_GAP_DUR_THRESH = 0.25
+LAGGING_DEFENDER_DUR_THRESH = 0.75
+DELAYED_SHIFT_DUR_THRESH = 1.5
+NUMERICAL_DEFICIT_DUR_THRESH = 0.5
+UNPRESSURED_BALL_DUR_THRESH = 1.25
+
 CRITICAL_END_OFFSET_S = 1.0  # the window stops this many seconds before the clip ends
 CRITICAL_WINDOW_S = 4.0      # final T seconds before the shot (whole clip when it's shorter); visuals always cover the full video — only the verdict uses this
 MIN_COVERAGE = 0.4           # below this fraction of usable frames in the window -> INCONCLUSIVE
