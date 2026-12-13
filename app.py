@@ -2,7 +2,7 @@
 
 Upload a clip of the build-up to a goal -> run the existing analysis pipeline ->
 explore the annotated video, the tactical board, the BREAKDOWN / BREAKTHROUGH call,
-a summary, the full evidence, and a stubbed AI-coach section.
+a summary, the full evidence, and an AI-coach section (Gemini script + ElevenLabs audio).
 
 This file only orchestrates and displays: all analysis lives in src/ (analysis.analyze)
 and all styling in src/streamlit_ui.py (the design system).
@@ -113,6 +113,8 @@ def run_analysis(video_path, thresholds):
             return
         status.update(label="Analysis complete", state="complete")
     st.session_state.result = result
+    for key in ("coach_script", "coach_audio"):
+        st.session_state.pop(key, None)
 
 def build_glossary(cls):
     """One entry per fault that was committed (held long enough in the critical window)."""
@@ -202,7 +204,7 @@ st.markdown(ui.verdict_banner(cls["label"], LABEL_MEANING.get(cls["label"], ""),
                               cls["reason"], chips), unsafe_allow_html=True)
 
 tab_video, tab_board, tab_summary, tab_coach = st.tabs(
-    ["🎥 Annotated video", "🧭 Tactical board", "📋 Summary & full breakdown", "🎙️ AI coach (future)"])
+    ["🎥 Annotated video", "🧭 Tactical board", "📋 Summary & full breakdown", "🎙️ AI coach"])
 
 # ------------------------------------------------ A/B: annotated video + metrics
 with tab_video:
@@ -326,31 +328,34 @@ with tab_summary:
             st.caption(f"All intermediate stages (detections, board rows, homographies, results.json) "
                        f"are saved under `{result['save_dir']}`.")
 
-# ------------------------------------------------ F: AI coach (future, stubbed)
+# ------------------------------------------------ F: AI coach
 with tab_coach:
     st.subheader("AI coach narration")
-    st.markdown(
-        "Planned feature: the tactical findings are sent to an LLM to write a short, natural "
-        "coach-style explanation, which ElevenLabs then narrates as audio. The pipeline below is "
-        "wired end-to-end in `src/coach.py`; only the two external API calls are left to implement."
-    )
+    st.markdown("Gemini turns the tactical findings into a short coach-style explanation, "
+                "and ElevenLabs reads it aloud.")
     findings = coach.extract_findings(result)
-    with st.expander("Findings that will be sent to the LLM (live data)"):
+    with st.expander("Findings sent to the LLM"):
         st.json(findings)
 
     c1, c2 = st.columns(2)
     if c1.button("Generate coach script", use_container_width=True):
         try:
-            script = coach.generate_coach_script(findings)
-            st.session_state.coach_script = script
-        except NotImplementedError as e:
-            st.info(f"🔧 {e}")
+            with st.spinner("Writing the script…"):
+                st.session_state.coach_script = coach.generate_coach_script(findings)
+            st.session_state.pop("coach_audio", None)
+        except coach.CoachError as e:
+            st.error(str(e))
     if c2.button("Narrate with ElevenLabs", use_container_width=True,
                  disabled="coach_script" not in st.session_state):
         try:
-            audio = coach.narrate_script(st.session_state.coach_script)
-            st.audio(audio, format="audio/mp3")
-        except NotImplementedError as e:
-            st.info(f"🔧 {e}")
-    st.caption("API keys go in the LLM_API_KEY / ELEVENLABS_API_KEY environment variables; "
-               "the prompt lives in src/coach.py (COACH_PROMPT).")
+            with st.spinner("Recording…"):
+                st.session_state.coach_audio = coach.narrate_script(st.session_state.coach_script)
+        except coach.CoachError as e:
+            st.error(str(e))
+
+    if "coach_script" in st.session_state:
+        st.write(st.session_state.coach_script)
+    if "coach_audio" in st.session_state:
+        st.audio(st.session_state.coach_audio, format="audio/mpeg")
+    st.caption("Needs GEMINI_API_KEY and ELEVENLABS_API_KEY in your .env file (see .env.example). "
+               "The prompt lives in src/analysis/coach.py (COACH_PROMPT).")
