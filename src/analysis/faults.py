@@ -12,40 +12,13 @@ Output: classify() -> {"label", "faults": [events], "window", "coverage", ...}
 """
 import numpy as np
 
-from configs.faults import  (
+from configs.thresholds import  (
     CRITICAL_END_OFFSET_S,
     CRITICAL_WINDOW_S, 
     MIN_COVERAGE, 
-    FAULT_DESCRIPTIONS, 
-    
-    LINE_GAP_THRESH, 
-    LAGGING_DEFENDER_THRESH, 
-    DELAYED_SHIFT_THRESH, 
-    NUMERICAL_DEFICIT_THRESH, 
-    UNPRESSURED_BALL_THRESH,
-    
-    LINE_GAP_DUR_THRESH,
-    LAGGING_DEFENDER_DUR_THRESH,
-    DELAYED_SHIFT_DUR_THRESH,
-    NUMERICAL_DEFICIT_DUR_THRESH,
-    UNPRESSURED_BALL_DUR_THRESH
+    THRESHOLDS,
+    FAULT_DESCRIPTIONS
 )
-
-THRESHOLDS = {
-    "line_gap":          {"value": LINE_GAP_THRESH, "unit": "m",  "sustain_s": LINE_GAP_DUR_THRESH},
-    "lagging_defender":  {"value": LAGGING_DEFENDER_THRESH,  "unit": "m",  "sustain_s": LAGGING_DEFENDER_DUR_THRESH},
-    "delayed_shift":     {"value": DELAYED_SHIFT_THRESH,  "unit": "m",  "sustain_s": DELAYED_SHIFT_DUR_THRESH},
-    "numerical_deficit": {"value": NUMERICAL_DEFICIT_THRESH,    "unit": "defenders", "sustain_s": NUMERICAL_DEFICIT_DUR_THRESH},
-    "unpressured_ball":  {"value": UNPRESSURED_BALL_THRESH,  "unit": "m",  "sustain_s": UNPRESSURED_BALL_DUR_THRESH},
-}
-
-FAULT_DESCRIPTIONS = {
-    "line_gap": "Gap between adjacent back-line defenders exceeded {thr}{unit} (peak {peak:.1f}{unit}).",
-    "lagging_defender": "A defender dropped more than {thr}{unit} out of the back line's depth (peak {peak:.1f}{unit}).",
-    "delayed_shift": "The line's center lagged the ball laterally by more than {thr}{unit} for over {sustain}s (peak {peak:.1f}{unit}).",
-    "numerical_deficit": "Fewer than {thr} defenders were goal-side of the ball (low of {peak:.0f}).",
-    "unpressured_ball": "No defender came within {thr}{unit} of the ball for {sustain}s+ (peak distance {peak:.1f}{unit}).",
-}
 
 # value extractors: metric frame -> (measured value, exceeds?) or None when not measurable
 _RULES = {

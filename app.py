@@ -10,6 +10,7 @@ and all styling in src/streamlit_ui.py (the design system).
 Run from the repo root:
     streamlit run app.py
 """
+import copy
 import os
 import sys
 
@@ -22,6 +23,7 @@ for p in (SRC, ROOT):
         sys.path.insert(0, p)
 
 from analysis.analysis import analyze, weights_available        
+from analysis.faults import THRESHOLDS
 import analysis.coach as coach                                           
 import vis.streamlit_ui as ui                                 
 
@@ -41,7 +43,7 @@ METRIC_HELP = {
     "goal_side": "Defending outfield players between the ball and their goal",
 }
 
-st.set_page_config(page_title="Backline: Breakdown vs Breakthrough", page_icon="", layout="wide")
+st.set_page_config(page_title="Backline: Breakdown vs Breakthrough", page_icon="", layout="wide", initial_sidebar_state=225)
 ui.inject_css()
 
 
@@ -59,10 +61,38 @@ def fmt(v, suffix=""):
     return "---" if v is None else f"{v:.1f}{suffix}"
 
 
-def run_analysis(video_path):
+def reset_thresholds():
+    for name, cfg in THRESHOLDS.items():
+        cast = int if cfg["unit"] == "defenders" else float
+        st.session_state[f"{name}_value"] = cast(cfg["value"])
+        st.session_state[f"{name}_sustain"] = float(cfg["sustain_s"])
+
+
+def threshold_controls():
+    """Sidebar inputs, pre-filled from configs. Returns a THRESHOLDS-shaped dict."""
+    if any(f"{n}_value" not in st.session_state for n in THRESHOLDS):
+        reset_thresholds()
+
+    chosen = copy.deepcopy(THRESHOLDS)      # never mutate the module-level defaults
+    with st.expander("Fault Rules Settings"):
+        for name, cfg in chosen.items():
+            st.markdown(f"**{name.replace('_', ' ').capitalize()}**")
+            c1, c2 = st.columns(2)
+            is_count = cfg["unit"] == "defenders"
+            cfg["value"] = c1.number_input(
+                f"Threshold ({cfg['unit']})", key=f"{name}_value",
+                min_value=0 if is_count else 0.0, step=1 if is_count else 0.5)
+            cfg["sustain_s"] = c2.number_input(
+                "Must hold (s)", key=f"{name}_sustain", min_value=0.0, step=0.25)
+        st.button("Reset to defaults", on_click=reset_thresholds, use_container_width=True)
+    return chosen
+
+
+def run_analysis(video_path, thresholds):
     with st.status("Analyzing clip…", expanded=True) as status:
         try:
-            result = analyze(video_path, OUTPUT_DIR, progress=st.write)
+            result = analyze(video_path, OUTPUT_DIR, progress=st.write,
+                             thresholds=thresholds)
         except FileNotFoundError as e:       # missing weights
             status.update(label="Analysis unavailable", state="error")
             st.error(str(e))
@@ -102,6 +132,8 @@ with st.sidebar:
                    "Place the fine-tuned weights in `src/models/` "
                    f"({', '.join(os.path.basename(p) for p in missing.values())}). ")
 
+    thresholds = threshold_controls()
+
     uploaded = st.file_uploader("Video clip", type=["mp4", "mov", "avi", "mkv", "webm"])
     if uploaded is not None and st.button("Analyze clip", type="primary", use_container_width=True,
                                           disabled=bool(missing)):
@@ -109,7 +141,11 @@ with st.sidebar:
         clip_path = os.path.join(UPLOAD_DIR, uploaded.name)
         with open(clip_path, "wb") as f:
             f.write(uploaded.getbuffer())
-        run_analysis(clip_path)
+        run_analysis(clip_path, thresholds)
+
+    previous = st.session_state.get("result")
+    if previous and previous["classification"]["thresholds"] != thresholds:
+        st.info("Thresholds changed. Click **Analyze clip** again to apply them.")
 
     if "result" in st.session_state and st.button("Clear results", use_container_width=True):
         del st.session_state.result
@@ -164,7 +200,7 @@ with tab_video:
     with col_v:
         if not show_video(result.get("annotated_video"),
                           "Defensive radii, back-line links with gap distances (red once over the "
-                          "threshold), the 10 m pressure circle around the ball, and a live metric "
+                          "threshold), the pressure circle around the ball, and a live metric "
                           "HUD. The amber triangle marks the ball."):    
             st.error("The annotated video is missing from the output directory.")
     with col_m:
@@ -228,7 +264,10 @@ with tab_board:
             import pandas as pd
             df = pd.DataFrame(chart).set_index("t (s)")
             st.line_chart(df, color=ui.CHART_COLORS)
-            st.caption("Thresholds: gap 15 m · pressure 5 m · lateral lag 8 m (tunable in src/faults.py).")
+            used = cls["thresholds"]
+            st.caption(f"Thresholds: gap {used['line_gap']['value']} m · "
+                       f"pressure {used['unpressured_ball']['value']} m · "
+                       f"lateral lag {used['delayed_shift']['value']} m (adjustable in the sidebar).")
 
     st.subheader("Committed Faults")
     glossary = build_glossary(cls)
