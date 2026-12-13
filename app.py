@@ -43,6 +43,14 @@ METRIC_HELP = {
     "goal_side": "Defending outfield players between the ball and their goal",
 }
 
+FAULT_HELP = {
+    "line_gap": "Two neighbouring back-line defenders are farther apart than the threshold.",
+    "lagging_defender": "The deepest back-line defender sits farther behind the line's typical (median) depth than the threshold.",
+    "delayed_shift": "The center of the back line is farther from the ball, measured across the pitch, than the threshold.",
+    "numerical_deficit": "Fewer outfield defenders than the threshold are between the ball and their own goal.",
+    "unpressured_ball": "The nearest defender (goalkeeper included) is farther from the ball than the threshold.",
+}
+
 st.set_page_config(page_title="Backline: Breakdown vs Breakthrough", page_icon="", layout="wide", initial_sidebar_state=225)
 ui.inject_css()
 
@@ -76,7 +84,7 @@ def threshold_controls():
     chosen = copy.deepcopy(THRESHOLDS)      # never mutate the module-level defaults
     with st.expander("Fault Rules Settings"):
         for name, cfg in chosen.items():
-            st.markdown(f"**{name.replace('_', ' ').capitalize()}**")
+            st.markdown(f"**{name.replace('_', ' ').capitalize()}**", help=FAULT_HELP[name])
             c1, c2 = st.columns(2)
             is_count = cfg["unit"] == "defenders"
             cfg["value"] = c1.number_input(
@@ -124,7 +132,7 @@ def build_glossary(cls):
 # ---------------------------------------------------------------- sidebar: upload & controls
 with st.sidebar:
     st.markdown(ui.brand_block(), unsafe_allow_html=True)
-    st.caption("Upload a 10-20 s tactical-cam clip of a build-up to a goal, ending at the shot.")
+    st.caption("Tune the thresholds and hold times to control how strictly the defense is judged.")
 
     missing = weights_available()
     if missing:
@@ -133,6 +141,8 @@ with st.sidebar:
                    f"({', '.join(os.path.basename(p) for p in missing.values())}). ")
 
     thresholds = threshold_controls()
+    st.caption("Upload a 10-20 s tactical-camera football clip of a build-up to a goal, ending at the shot.")
+
 
     uploaded = st.file_uploader("Video clip", type=["mp4", "mov", "avi", "mkv", "webm"])
     if uploaded is not None and st.button("Analyze clip", type="primary", use_container_width=True,
