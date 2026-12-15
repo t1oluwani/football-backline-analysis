@@ -47,7 +47,7 @@ from core.ball import BallTracker
 from core.utils import *
 
 class Detector:
-    def __init__(self, kind, frame_skips=1, separate_ball=True, **predict_kwargs):
+    def __init__(self, kind, frame_skips=LANDMARK_FRAME_SKIPS, separate_ball=True, **predict_kwargs):
         if frame_skips < 1:
             raise ValueError("frame_skips must be >= 1")
         self.kind = kind

@@ -14,7 +14,7 @@ DEFAULT_IMGSZ = 1280
 
 LANDMARK_BATCH = 16   
     
-LANDMARK_FRAME_SKIPS = 3  
+LANDMARK_FRAME_SKIPS = 7  
 
 ## Personal Local Videos (Replace with your own video paths)
 ## ================================================================================================================================
