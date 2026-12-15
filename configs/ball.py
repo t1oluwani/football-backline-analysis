@@ -1,4 +1,4 @@
-BALL_CONF = 0.30           
+BALL_CONF = 0.60           
 
 BALL_IMGSZ = 640           
 

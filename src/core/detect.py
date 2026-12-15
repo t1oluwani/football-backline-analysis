@@ -77,12 +77,12 @@ class Detector:
 
     @classmethod
     def features(cls, **overrides):
-        kwargs = {"conf": 0.15, "imgsz": 1280, **overrides}
+        kwargs = {"conf": 0.45, "imgsz": 1280, **overrides}
         return cls("features", **kwargs)
 
     @classmethod
     def landmarks(cls, frame_skips=LANDMARK_FRAME_SKIPS, **overrides):
-        kwargs = {"conf": 0.10, "imgsz": 1280, "max_det": 1, **overrides}
+        kwargs = {"conf": 0.15, "imgsz": 1280, "max_det": 1, **overrides}
         return cls("landmarks", frame_skips=frame_skips, **kwargs)
 
     def _require(self, method, *kinds):

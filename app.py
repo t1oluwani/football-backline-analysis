@@ -15,7 +15,7 @@ import os
 import sys
 
 import streamlit as st
-from vis.audio_vis import VISUALS
+from src.vis.audio_vis import VISUALS
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, "src")
@@ -52,7 +52,7 @@ FAULT_HELP = {
     "unpressured_ball": "The nearest defender (goalkeeper included) is farther from the ball than the threshold.",
 }
 
-st.set_page_config(page_title="Backline: Breakdown vs Breakthrough", page_icon="", layout="wide", initial_sidebar_state=225)
+st.set_page_config(page_title="Backline: Breakdown vs Breakthrough", page_icon="", layout="wide", initial_sidebar_state=250)
 ui.inject_css()
 
 
