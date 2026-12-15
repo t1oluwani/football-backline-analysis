@@ -162,7 +162,7 @@ The server listens on `127.0.0.1` only (see `.streamlit/config.toml`).
 **No GUI:**
 
 ```bash
-python -c "import sys; sys.path[:0] = ['src', '.']; from analysis import analyze; analyze('data/input/clip.mp4', 'data/output', progress=print)"
+python -c "import sys; sys.path[:0] = ['src', '.']; from analysis.analysis import analyze; analyze('data/input/clip.mp4', 'data/output', progress=print)"
 ```
 
 or run the pipeline one stage at a time, stopping where you like (from `src/`; clip set in `configs/videos.py`, or pass `--clip`):

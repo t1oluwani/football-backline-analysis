@@ -72,3 +72,4 @@ models/
 # Misc
 PersonalNotes.md
 data/dataset_ball_tbd/*
+evaluate.py

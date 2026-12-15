@@ -71,6 +71,9 @@ class Detector:
                 print(f"[Detector] no class labelled '{BALL_LABEL}'; ball tracking left to BoT-SORT")
             # when True, track() leaves the ball out and track_ball() handles it
             self.separate_ball = separate_ball and bool(self.ball_ids)
+            if self.separate_ball:
+                self.ball_model = YOLO(WEIGHTS["ball"])
+                self.ball_model_ids = list(map_class_ids(self.ball_model, {"ball": BALL_LABEL}))
 
     @classmethod
     def features(cls, **overrides):
@@ -123,8 +126,8 @@ class Detector:
     # GET THE BALL (sliced detection + single-ball tracker)
     def _detect_ball(self, img):
         """Ball-only detection on one image (a tile or a full frame)."""
-        result = self.model.predict(
-            img, classes=self.ball_ids, conf=BALL_CONF, imgsz=BALL_IMGSZ, verbose=False
+        result = self.ball_model.predict(
+            img, classes=self.ball_model_ids, conf=BALL_CONF, imgsz=BALL_IMGSZ, verbose=False
         )[0]
         return sv.Detections.from_ultralytics(result)
 

@@ -10,6 +10,7 @@ TRACKER = MY_BOTSORT_PATH
 WEIGHTS = {
     "features": os.path.join(REPO_ROOT, "src", "models", "best_football_model.pt"),
     "landmarks": os.path.join(REPO_ROOT, "src", "models", "best_landmark_model.pt"),
+    "ball": os.path.join(REPO_ROOT, "src", "models", "best_ball_model.pt")
 }
 
 KPT_CONF = 0.5
